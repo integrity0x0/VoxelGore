@@ -120,7 +120,7 @@ static const gm::Chunk* ResolveChunk(
 static bool IsLightBlocking(const gm::Chunk& self,
                             const std::array<const gm::Chunk*, kChunkCubeVolume>& neighbors,
                             const gm::BlockManager& blockManager, glm::ivec3 worldPos) {
-  const glm::ivec3 chunkOrigin = self.pos() * static_cast<int32_t>(gm::Chunk::kLength);
+  const glm::ivec3 chunkOrigin = self.GetPos() * static_cast<int32_t>(gm::Chunk::kLength);
 
   glm::ivec3 localPos = worldPos - chunkOrigin;
 
@@ -347,7 +347,7 @@ bool ChunkMeshBuilder::BuildChunk(VkCommandBuffer cmd, StagingInfo& staging,
 
   const auto t0 = clock::now();
 
-  auto neighbors = CollectNeighbors(chunksMap, chunk.pos());
+  auto neighbors = CollectNeighbors(chunksMap, chunk.GetPos());
 
   for (uint32_t face = 0; face < 6; face++) {
     for (uint32_t x = 0; x < gm::Chunk::kLength; x++) {
@@ -382,7 +382,7 @@ bool ChunkMeshBuilder::BuildChunk(VkCommandBuffer cmd, StagingInfo& staging,
             cornerColors.fill(glm::vec4(1.0f));
           } else {
             const glm::ivec3 worldPos =
-                localPos + chunk.pos() * static_cast<int>(gm::Chunk::kLength);
+                localPos + chunk.GetPos() * static_cast<int>(gm::Chunk::kLength);
 
             for (uint32_t corner = 0; corner < 4u; ++corner) {
               cornerColors[corner] =
@@ -391,7 +391,7 @@ bool ChunkMeshBuilder::BuildChunk(VkCommandBuffer cmd, StagingInfo& staging,
           }
 
           glm::vec3 worldOffset = glm::vec3(localPos) + glm::vec3(0.5f) +
-                                  glm::vec3(chunk.pos()) * static_cast<float>(gm::Chunk::kLength);
+                                  glm::vec3(chunk.GetPos()) * static_cast<float>(gm::Chunk::kLength);
 
           if (!AddFace(staging, face, worldOffset, blockSurfaceId, cornerColors, renderLayer)) {
             const auto t1 = clock::now();

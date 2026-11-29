@@ -88,7 +88,7 @@ uint32_t WorldGenerator::Hash(int x, int y, int z) {
 }
 
 void WorldGenerator::GenerateChunk(Chunk& chunk) const {
-  const glm::ivec3 origin = chunk.pos() * static_cast<int>(Chunk::kLength);
+  const glm::ivec3 origin = chunk.GetPos() * static_cast<int>(Chunk::kLength);
 
   for (int lz = 0; lz < static_cast<int>(Chunk::kLength); ++lz) {
     for (int lx = 0; lx < static_cast<int>(Chunk::kLength); ++lx) {

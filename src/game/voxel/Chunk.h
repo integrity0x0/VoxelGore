@@ -14,7 +14,6 @@ class Chunk {
 
   explicit Chunk(const glm::ivec3& pos);
 
-  [[nodiscard]] Voxel& GetVoxel(const glm::ivec3& localPos);
   [[nodiscard]] const Voxel& GetVoxel(const glm::ivec3& localPos) const;
 
   void SetVoxel(const glm::ivec3& localPos, const Voxel& voxel) {
@@ -36,7 +35,7 @@ class Chunk {
     voxels_[voxelIndex] = voxel;
   }
 
-  [[nodiscard]] glm::ivec3 pos() const { return pos_; }
+  [[nodiscard]] glm::ivec3 GetPos() const { return pos_; }
 
   [[nodiscard]] bool IsEmpty() const { return nonEmptyCount_ == 0; }
 

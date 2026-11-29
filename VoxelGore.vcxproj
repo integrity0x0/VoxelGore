@@ -84,6 +84,7 @@
     <ClCompile Include="src\game\voxel\BlockParser.cpp" />
     <ClCompile Include="src\game\voxel\Chunk.cpp" />
     <ClCompile Include="src\game\voxel\ChunkManager.cpp" />
+    <ClCompile Include="src\game\voxel\ChunkStorage.cpp" />
     <ClCompile Include="src\game\voxel\WorldGenerator.cpp" />
     <ClCompile Include="src\gfx\common\font\Font.cpp" />
     <ClCompile Include="src\gfx\common\font\FontFace.cpp" />
@@ -230,6 +231,8 @@
     <ClInclude Include="src\game\entity\HealthSystem.h" />
     <ClInclude Include="src\game\entity\ModelComponent.h" />
     <ClInclude Include="src\game\entity\RenderComponent.h" />
+    <ClInclude Include="src\game\voxel\ChunkManager.h" />
+    <ClInclude Include="src\game\voxel\ChunkStorage.h" />
     <ClInclude Include="src\game\voxel\WorldGenerator.h" />
     <ClInclude Include="src\game\World.h" />
     <ClInclude Include="src\core\Camera.h" />
@@ -258,7 +261,6 @@
     <ClInclude Include="src\game\voxel\BlockManager.h" />
     <ClInclude Include="src\game\voxel\BlockParser.h" />
     <ClInclude Include="src\game\voxel\Chunk.h" />
-    <ClInclude Include="src\game\voxel\ChunkManager.h" />
     <ClInclude Include="src\game\voxel\Voxel.h" />
     <ClInclude Include="src\gfx\common\font\Font.h" />
     <ClInclude Include="src\gfx\common\font\FontFace.h" />
