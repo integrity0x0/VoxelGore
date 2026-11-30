@@ -1,12 +1,12 @@
 #include "Chunk.h"
 
+#include <algorithm>
 #include <cassert>
-#include <cstdint>
 
 namespace gm {
 
-Chunk::Chunk(const glm::ivec3& pos) : voxels_(std::make_unique<Voxel[]>(kVolume)), pos_(pos) {
-  std::fill(voxels_.get(), voxels_.get() + kVolume, Voxel{});
+Chunk::Chunk(const glm::ivec3& pos) : pos_(pos) {
+  std::fill(voxels_.begin(), voxels_.end(), Voxel{});
 }
 
 const Voxel& Chunk::GetVoxel(const glm::ivec3& localPos) const {

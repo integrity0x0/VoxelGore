@@ -8,10 +8,10 @@
 #include "../../common/mesh/TranslucentMesh.h"
 
 namespace gfx {
-struct ChunkMeshes {
- public:
-  std::unordered_map<glm::ivec3, Mesh, util::IVec3Hash> solid;
-  std::unordered_map<glm::ivec3, Mesh, util::IVec3Hash> cutout;
-  std::unordered_map<glm::ivec3, TranslucentMesh, util::IVec3Hash> translucent;
+struct ChunkMeshSet {
+  Mesh solid, cutout;
+  TranslucentMesh translucent;
 };
+
+using ChunkMeshStorage = util::RingGrid<std::unique_ptr<ChunkMeshSet>>;
 }  // namespace gfx

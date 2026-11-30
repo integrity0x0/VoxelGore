@@ -99,5 +99,5 @@
 			</button>
 		</grid>
 	</container>
-	<text text="v0.11-alpha" anchor="left, bottom" font="rubik" italic="true" color="#AAAAAA"/>
+	<text text="v0.12" anchor="left, bottom" font="rubik" italic="true" color="#AAAAAA"/>
 </page>

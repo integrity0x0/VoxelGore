@@ -1,11 +1,14 @@
 #pragma once
 
+#include <cassert>
+#include <glm/glm.hpp>
 #include <memory>
-#include <span>
+#include <utility>
+#include <vector>
 
+#include "../../util/RingGrid.h"
 #include "Chunk.h"
-#include "../../util/RingIndexer.h"
 
 namespace gm {
-using ChunkStorage = std::vector<std::unique_ptr<Chunk>>;
+using ChunkStorage = util::RingGrid<std::unique_ptr<Chunk>>;
 }  // namespace gm

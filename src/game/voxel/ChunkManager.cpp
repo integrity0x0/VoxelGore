@@ -1,8 +1,9 @@
 #include "ChunkManager.h"
 
 namespace gm {
-ChunkManager::ChunkManager(const glm::uvec3& size) 
-	: indexer_(size) {
-  storage_.reserve(indexer_.GetVolume());
+
+ChunkManager::ChunkManager(BlockManager& blocks, const glm::uvec3& size) 
+	: blocks_(blocks), chunks_(size), loader_(), generator_(blocks) {
+  
 }
 }  // namespace gm

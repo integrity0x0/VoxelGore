@@ -1,7 +1,7 @@
 #pragma once
 
+#include <array>
 #include <glm/glm.hpp>
-#include <memory>
 
 #include "Voxel.h"
 
@@ -43,7 +43,9 @@ class Chunk {
   size_t ArrayIndex(const glm::ivec3& localPos) const {
     return static_cast<size_t>((localPos.x * kLength + localPos.y) * kLength + localPos.z);
   }
-  std::unique_ptr<Voxel[]> voxels_;
+
+ private:
+  std::array<Voxel, kVolume> voxels_;
   glm::ivec3 pos_;
   size_t nonEmptyCount_ = 0;
 };
