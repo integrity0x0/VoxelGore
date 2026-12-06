@@ -1,16 +1,17 @@
 #include "RingWindow.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 
 namespace util {
 
 namespace {
-static glm::uvec3 Vec3BitCeil(const glm::uvec3& vec) {
+glm::uvec3 Vec3BitCeil(const glm::uvec3& vec) {
   return glm::uvec3(std::bit_ceil(vec.x), std::bit_ceil(vec.y), std::bit_ceil(vec.z));
 }
 
-static uint32_t SubtractBox(const IBox& a, const IBox& b, std::array<IBox, 6>& out) {
+uint32_t SubtractBox(const IBox& a, const IBox& b, std::array<IBox, 6>& out) {
   uint32_t count = 0;
   IBox cur = a;
   for (size_t i = 0; i < 3; ++i) {
@@ -33,38 +34,33 @@ static uint32_t SubtractBox(const IBox& a, const IBox& b, std::array<IBox, 6>& o
 }
 }  // namespace
 
-RingWindow::RingWindow(const glm::uvec3& size, const glm::ivec3& origin)
-    : size_(size), capacity_(Vec3BitCeil(size)), mask_(capacity_ - glm::uvec3(1)), origin_(origin) {
-}
+RingWindow::RingWindow(const glm::uvec3& size, const glm::ivec3& min)
+    : size_(size), capacity_(Vec3BitCeil(size)), mask_(capacity_ - glm::uvec3(1)), min_(min) {}
 
-RingWindow::Delta RingWindow::MoveTo(const glm::ivec3& newOrigin) {
-  glm::ivec3 halfSize = glm::ivec3(static_cast<int32_t>(size_.x), static_cast<int32_t>(size_.y),
-                                   static_cast<int32_t>(size_.z)) / 2;
-  IBox oldBox{origin_ - halfSize, origin_ + halfSize};
-  IBox newBox{newOrigin - halfSize, newOrigin + halfSize};
+RingWindow::Delta RingWindow::MoveTo(const glm::ivec3& newMin) {
+  const IBox oldBox = MakeBox();
+  min_ = newMin;
+  const IBox newBox = MakeBox();
 
   Delta delta;
   delta.removedCount = SubtractBox(oldBox, newBox, delta.removed);
   delta.addedCount = SubtractBox(newBox, oldBox, delta.added);
-
-  origin_ = newOrigin;
-
   return delta;
 }
 
-RingWindow::Delta RingWindow::Resize(const glm::uvec3& newSize) {
-  glm::ivec3 halfSize = glm::ivec3(newSize) / 2;
-  glm::ivec3 newHalfSize = glm::ivec3(newSize) / 2;
+RingWindow::Delta RingWindow::Resize(const glm::uvec3& newSize, const glm::ivec3& newMin) {
+  const IBox oldBox = MakeBox();
 
-  IBox oldBox{origin_ - halfSize, origin_ + halfSize};
-  IBox newBox{origin_ - newHalfSize, origin_ + newHalfSize};
+  size_ = newSize;
+  capacity_ = Vec3BitCeil(newSize);
+  mask_ = capacity_ - glm::uvec3(1);
+  min_ = newMin;
+
+  const IBox newBox = MakeBox();
 
   Delta delta;
   delta.removedCount = SubtractBox(oldBox, newBox, delta.removed);
   delta.addedCount = SubtractBox(newBox, oldBox, delta.added);
-
-  size_ = newSize;
-
   return delta;
 }
 

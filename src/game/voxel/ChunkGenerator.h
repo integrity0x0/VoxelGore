@@ -7,9 +7,9 @@
 
 namespace gm {
 
-class WorldGenerator {
+class ChunkGenerator {
  public:
-  explicit WorldGenerator(BlockManager& blocks);
+  explicit ChunkGenerator(BlockManager& blocks);
 
   void GenerateChunk(Chunk& chunk) const;
 
@@ -28,10 +28,11 @@ class WorldGenerator {
     uint16_t redLamp = 0;
   };
 
-  [[nodiscard]] static float HeightNoise(int worldX, int worldZ);
-  [[nodiscard]] static float DetailNoise(int worldX, int worldZ);
-  [[nodiscard]] static uint32_t Hash(int x, int y, int z);
+  [[nodiscard]] static float HeightNoise(int32_t worldX, int32_t worldZ);
+  [[nodiscard]] static float DetailNoise(int32_t worldX, int32_t worldZ);
+  [[nodiscard]] static uint32_t Hash(int32_t x, int32_t y, int32_t z);
 
+ private:
   Ids ids_;
   int seaLevel_ = 12;
 };

@@ -1,37 +1,60 @@
 #include "LightChunkStorage.h"
 
+#include <utility>
+
 namespace gm {
-namespace {
-static_assert(LightChunk::kLength == 16);
-constexpr int32_t kMask = static_cast<int32_t>(LightChunk::kLength) - 1;
-}  // namespace
+uint8_t LightChunkStorage::GetLight(const glm::ivec3& voxelPos, uint8_t channel) const {
+  const LightChunkSet* chunk = grid_.TryGet(VoxelToChunk(voxelPos));
+  if (chunk == nullptr) return 0;
 
-void LightChunkStorage::SplitWorldPos(const glm::ivec3& worldPos, glm::ivec3& outChunkPos,
-                                      glm::ivec3& outLocalPos) {
-  outChunkPos = glm::ivec3(worldPos.x >> LightChunk::kLengthBits, worldPos.y >> LightChunk::kLengthBits,
-                 worldPos.z >> LightChunk::kLengthBits);
-
-  outLocalPos = glm::ivec3(worldPos.x & kMask, worldPos.y & kMask, worldPos.z & kMask);
+  return chunk->GetLight(VoxelToLocal(voxelPos), channel);
 }
 
-uint8_t LightChunkStorage::GetLight(const glm::ivec3& worldPos, ChannelId id) const {
-  glm::ivec3 chunkPos, localPos;
-  SplitWorldPos(worldPos, chunkPos, localPos);
+bool LightChunkStorage::SetLight(const glm::ivec3& voxelPos, uint8_t channel, uint8_t level) {
+  LightChunkSet* chunk = grid_.TryGet(VoxelToChunk(voxelPos));
+  if (chunk == nullptr) return false;
 
-  const LightChunk* chunk = GetChunk(chunkPos, id);
-  if (chunk == nullptr) {
-    return 0;
-  }
-
-  return chunk->Get(localPos);
+  chunk->SetLight(VoxelToLocal(voxelPos), channel, level);
+  return true;
 }
 
-void LightChunkStorage::SetLight(const glm::ivec3& worldPos, ChannelId id, uint8_t strength) {
-  glm::ivec3 chunkPos, localPos;
-  SplitWorldPos(worldPos, chunkPos, localPos);
+bool LightChunkStorage::ContainsVoxel(const glm::ivec3& voxelPos) const {
+  return grid_.Contains(VoxelToChunk(voxelPos));
+}
 
-  LightChunk& chunk = GetOrCreateChunk(chunkPos, id);
-  chunk.Set(localPos, strength);
+LightChunkSet* LightChunkStorage::TryGetChunk(const glm::ivec3& chunkPos) {
+  return grid_.TryGet(chunkPos);
+}
+
+const LightChunkSet* LightChunkStorage::TryGetChunk(const glm::ivec3& chunkPos) const {
+  return grid_.TryGet(chunkPos);
+}
+
+LightChunkSet& LightChunkStorage::GetChunk(const glm::ivec3& chunkPos) { return grid_[chunkPos]; }
+
+const LightChunkSet& LightChunkStorage::GetChunk(const glm::ivec3& chunkPos) const {
+  return grid_[chunkPos];
+}
+
+bool LightChunkStorage::SetChunk(const glm::ivec3& chunkPos, LightChunkSet chunk) {
+  return grid_.Set(chunkPos, std::move(chunk));
+}
+
+std::optional<LightChunkSet> LightChunkStorage::TakeChunk(const glm::ivec3& chunkPos) {
+  return grid_.Take(chunkPos);
+}
+
+bool LightChunkStorage::ContainsChunk(const glm::ivec3& chunkPos) const {
+  return grid_.Contains(chunkPos);
+}
+
+LightChunkStorage::Delta LightChunkStorage::MoveTo(const glm::ivec3& newMinChunk) {
+  return grid_.MoveTo(newMinChunk);
+}
+
+LightChunkStorage::Delta LightChunkStorage::Resize(const glm::uvec3& newSize,
+                                                   const glm::ivec3& newMinChunk) {
+  return grid_.Resize(newSize, newMinChunk);
 }
 
 }  // namespace gm

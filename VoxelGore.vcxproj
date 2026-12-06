@@ -61,11 +61,6 @@
     <ClCompile Include="src\core\Camera.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\game\LibInventory.cpp" />
-    <ClCompile Include="src\game\lighting\BlockLightCache.cpp" />
-    <ClCompile Include="src\game\lighting\ChannelParser.cpp" />
-    <ClCompile Include="src\game\lighting\ChannelRegistry.cpp" />
-    <ClCompile Include="src\game\lighting\LightChunk.cpp" />
-    <ClCompile Include="src\game\lighting\LightChunkStorage.cpp" />
     <ClCompile Include="src\game\entity\EntityDefinitionRegistry.cpp" />
     <ClCompile Include="src\game\entity\EntityFactory.cpp" />
     <ClCompile Include="src\game\entity\EntityParser.cpp" />
@@ -75,8 +70,10 @@
     <ClCompile Include="src\core\Window.cpp" />
     <ClCompile Include="src\Engine.cpp" />
     <ClCompile Include="src\game\LibControl.cpp" />
+    <ClCompile Include="src\game\lighting\ChannelParser.cpp" />
     <ClCompile Include="src\game\lighting\ChannelProcessor.cpp" />
-    <ClCompile Include="src\game\lighting\Lighting.cpp" />
+    <ClCompile Include="src\game\lighting\LightChunk.cpp" />
+    <ClCompile Include="src\game\lighting\LightChunkStorage.cpp" />
     <ClCompile Include="src\game\physics\CollisionResolver.cpp" />
     <ClCompile Include="src\game\voxel\Block.cpp" />
     <ClCompile Include="src\game\voxel\BlockDebrisParser.cpp" />
@@ -85,7 +82,8 @@
     <ClCompile Include="src\game\voxel\Chunk.cpp" />
     <ClCompile Include="src\game\voxel\ChunkManager.cpp" />
     <ClCompile Include="src\game\voxel\ChunkStorage.cpp" />
-    <ClCompile Include="src\game\voxel\WorldGenerator.cpp" />
+    <ClCompile Include="src\game\voxel\ChunkGenerator.cpp" />
+    <ClCompile Include="src\game\WorldStreamer.cpp" />
     <ClCompile Include="src\gfx\common\font\Font.cpp" />
     <ClCompile Include="src\gfx\common\font\FontFace.cpp" />
     <ClCompile Include="src\gfx\common\font\FontFamily.cpp" />
@@ -169,6 +167,7 @@
     <ClCompile Include="src\script\LuaState.cpp" />
     <ClCompile Include="src\util\files.cpp" />
     <ClCompile Include="src\util\RingIndexer.cpp" />
+    <ClCompile Include="src\util\RingWindow.cpp" />
     <ClCompile Include="src\vkcore\commands\CommandBuffer.cpp" />
     <ClCompile Include="src\vkcore\common\vulkanFunctions.cpp" />
     <ClCompile Include="src\vkcore\debug\DebugMessenger.cpp" />
@@ -216,12 +215,11 @@
     <ClInclude Include="src\Game.h" />
     <ClInclude Include="src\game\Hotbar.h" />
     <ClInclude Include="src\game\LibInventory.h" />
-    <ClInclude Include="src\game\lighting\BlockLightCache.h" />
     <ClInclude Include="src\game\lighting\ChannelDefinition.h" />
     <ClInclude Include="src\game\lighting\ChannelParser.h" />
-    <ClInclude Include="src\game\lighting\ChannelRegistry.h" />
-    <ClInclude Include="src\game\lighting\LightChannel.h" />
+    <ClInclude Include="src\game\lighting\ChannelProcessor.h" />
     <ClInclude Include="src\game\lighting\LightChunk.h" />
+    <ClInclude Include="src\game\lighting\LightChunkSet.h" />
     <ClInclude Include="src\game\lighting\LightChunkStorage.h" />
     <ClInclude Include="src\game\lighting\LightColorSampler.h" />
     <ClInclude Include="src\game\entity\EntityDefinitionRegistry.h" />
@@ -232,8 +230,9 @@
     <ClInclude Include="src\game\entity\ModelComponent.h" />
     <ClInclude Include="src\game\entity\RenderComponent.h" />
     <ClInclude Include="src\game\voxel\ChunkManager.h" />
+    <ClInclude Include="src\game\voxel\ChunkModifications.h" />
     <ClInclude Include="src\game\voxel\ChunkStorage.h" />
-    <ClInclude Include="src\game\voxel\WorldGenerator.h" />
+    <ClInclude Include="src\game\voxel\ChunkGenerator.h" />
     <ClInclude Include="src\game\World.h" />
     <ClInclude Include="src\core\Camera.h" />
     <ClInclude Include="src\core\CameraShake.h" />
@@ -251,8 +250,6 @@
     <ClInclude Include="src\game\entity\IComponentStorage.h" />
     <ClInclude Include="src\game\physics\PhysicsSystem.h" />
     <ClInclude Include="src\game\LibControl.h" />
-    <ClInclude Include="src\game\lighting\ChannelProcessor.h" />
-    <ClInclude Include="src\game\lighting\Lighting.h" />
     <ClInclude Include="src\game\physics\CollisionResolver.h" />
     <ClInclude Include="src\game\physics\Hitbox.h" />
     <ClInclude Include="src\game\voxel\Block.h" />
@@ -262,6 +259,7 @@
     <ClInclude Include="src\game\voxel\BlockParser.h" />
     <ClInclude Include="src\game\voxel\Chunk.h" />
     <ClInclude Include="src\game\voxel\Voxel.h" />
+    <ClInclude Include="src\game\WorldStreamer.h" />
     <ClInclude Include="src\gfx\common\font\Font.h" />
     <ClInclude Include="src\gfx\common\font\FontFace.h" />
     <ClInclude Include="src\gfx\common\font\FontFamily.h" />
@@ -373,8 +371,11 @@
     <ClInclude Include="src\util\containers.h" />
     <ClInclude Include="src\util\files.h" />
     <ClInclude Include="src\util\hashers.h" />
+    <ClInclude Include="src\util\IBox.h" />
     <ClInclude Include="src\util\pathUtils.h" />
+    <ClInclude Include="src\util\RingGrid.h" />
     <ClInclude Include="src\util\RingIndexer.h" />
+    <ClInclude Include="src\util\RingWindow.h" />
     <ClInclude Include="src\util\StringUtils.h" />
     <ClInclude Include="src\vkcore\commands\CommandBuffer.h" />
     <ClInclude Include="src\vkcore\commands\CommandPool.h" />

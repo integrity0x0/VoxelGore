@@ -1,58 +1,52 @@
 #pragma once
 
-#include <memory>
+#include <glm/glm.hpp>
 #include <vector>
 
 #include "../voxel/BlockManager.h"
-#include "BlockLightCache.h"
+#include "../voxel/ChunkStorage.h"
+#include "BlockLightTable.h"
+#include "Channel.h"
 #include "ChannelRegistry.h"
-#include "LightChannel.h"
 #include "LightChunkStorage.h"
-#include "../Environment.h"
 
 namespace gm {
 
 class Lighting {
  public:
-  static inline std::string kSunName = "sun";
-  static inline ChannelId kSunId = 0;
+  Lighting(const ChunkStorage& chunks, const BlockManager& blocks)
+      : chunks_(&chunks), blocks_(&blocks), light_(chunks.GetSize(), chunks.GetMin()) {
+    Rebuild();
+  }
 
-  Lighting(ChunkManager& chunkManager, const BlockManager& blockManager)
-      : chunkManager_(&chunkManager),
-        blockManager_(&blockManager),
-        registry_(ChannelDefinition(kSunName, {}/*unused*/)),
-        blockCache_(blockManager, registry_),
-        sun_(*registry_.GetByName(kSunName), storage_, kSunId, blockCache_, *chunkManager_,
-             *blockManager_) {}
+  Lighting(const Lighting&) = delete;
+  Lighting& operator=(const Lighting&) = delete;
+
+  void Rebuild() {
+    table_.Build(blocks_, registry_);
+
+    while (channels_.size() < registry_.GetSize()) {
+      const ChannelId id = static_cast<ChannelId>(channels_.size());
+      channels_.emplace_back(id, registry_.Get(id).decay, light_, *chunks_, table_);
+    }
+  }
 
   void LightUp();
-  void OnVoxelSetted(const glm::ivec3& pos, const Voxel& voxel);
+
+  void OnVoxelSet(const glm::ivec3& pos, const Voxel& voxel);
 
   [[nodiscard]] glm::vec4 GetColor(const glm::ivec3& pos) const;
 
-  [[nodiscard]] const LightChunkStorage& storage() const { return storage_; };
-
-  [[nodiscard]] const std::vector<std::unique_ptr<LightChannel>>& channels() const {
-    return channels_;
-  }
+  [[nodiscard]] Channel& sun() { return channels_[kSunId]; }
 
  private:
-  [[nodiscard]] LightChannel& RequireChannel(ChannelId id);
-
- private:
-  ChunkManager* chunkManager_;
-  const BlockManager* blockManager_;
+  std::reference_wrapper<const ChunkStorage> chunks_;
+  std::reference_wrapper<const BlockManager> blocks_;
 
   ChannelRegistry registry_;
-  BlockLightCache blockCache_;
-
-  LightChunkStorage storage_;
-
-  LightChannel sun_;
-  std::vector<std::unique_ptr<LightChannel>> channels_;
-
-  mutable glm::ivec3 lastCachedPos_ = glm::ivec3(0);
-  mutable const LightChunkStorage::ChunkData* lastCachedChunks_ = nullptr;
+  BlockLightTable table_;
+  LightChunkStorage light_;
+  std::vector<Channel> channels_;
 };
 
 }  // namespace gm

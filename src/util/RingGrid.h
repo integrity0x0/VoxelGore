@@ -20,7 +20,8 @@ class RingGrid {
     [[nodiscard]] bool IsEmpty() const { return evicted.empty() && added.empty(); }
   };
 
-  explicit RingGrid(const glm::uvec3& size) : window_(size), data_(window_.GetSlotCount()) {}
+  explicit RingGrid(const glm::uvec3& size, const glm::ivec3& min = {})
+      : window_(size, min), data_(window_.GetSlotCount()) {}
 
   [[nodiscard]] T* TryGet(const glm::ivec3& coord) {
     if (!Contains(coord)) return nullptr;
@@ -63,17 +64,18 @@ class RingGrid {
     return std::move(data_[window_.SlotIndex(coord)]);
   }
 
-  Delta MoveTo(const glm::ivec3& newOrigin) {
-    const auto windowDelta = window_.MoveTo(newOrigin);
+  Delta MoveTo(const glm::ivec3& newMin) {
+    const auto windowDelta = window_.MoveTo(newMin);
     return ProcessDelta(windowDelta);
   }
 
-  Delta Resize(const glm::uvec3& newSize) {
+  Delta Resize(const glm::uvec3& newSize, const glm::ivec3& newMin) {
     const RingWindow oldWindow = window_;
     std::vector<T> oldData = std::move(data_);
 
-    window_.Resize(newSize);
-    data_.assign(window_.GetSlotCount(), T{});
+    static_cast<void>(window_.Resize(newSize, newMin));
+    data_.clear();
+    data_.resize(window_.GetSlotCount());
 
     Delta result;
 
@@ -95,13 +97,11 @@ class RingGrid {
     return result;
   }
 
-
-  [[nodiscard]] bool Contains(const glm::ivec3& coord) const {
-    return window_.Contains(coord);
-  }
+  [[nodiscard]] bool Contains(const glm::ivec3& coord) const { return window_.Contains(coord); }
 
   [[nodiscard]] const RingWindow& GetWindow() const { return window_; }
-  [[nodiscard]] const glm::ivec3& GetOrigin() const { return window_.GetOrigin(); }
+  [[nodiscard]] const glm::ivec3& GetMin() const { return window_.GetMin(); }
+  [[nodiscard]] glm::ivec3 GetCenter() const { return window_.GetCenter(); }
   [[nodiscard]] const glm::uvec3& GetSize() const { return window_.GetSize(); }
   [[nodiscard]] size_t GetVolume() const { return window_.GetVolume(); }
   [[nodiscard]] size_t GetSlotCount() const { return window_.GetSlotCount(); }

@@ -4,7 +4,7 @@
 
 #include "../entity/ComponentRegistry.h"
 #include "../voxel/BlockManager.h"
-#include "../voxel/ChunkManager.h"
+#include "../voxel/ChunkStorage.h"
 #include "HitboxComponent.h"
 
 namespace gm {
@@ -29,13 +29,14 @@ struct RayCastHit {
 
 class CollisionResolver {
  public:
-  CollisionResolver(const ChunkManager& chunkManager, const BlockManager& blockManager)
-      : chunkManager_(&chunkManager), blockManager_(&blockManager) {}
+  CollisionResolver(const ChunkStorage& chunks, const BlockManager& blockManager)
+      : chunks_(&chunks), blockManager_(&blockManager) {}
   void Depenetrate(Hitbox& hitbox) const;
   void Collision(Hitbox& hitbox, float dt, glm::vec3 g = {0.0f, -25.3f, 0.0f});
 
   [[nodiscard]] std::optional<RayCastHit> Raycast(const glm::vec3& origin, const glm::vec3& dir,
-                                    ComponentRegistry& registry, float maxDistance = 0.15f) const;
+                                                  ComponentRegistry& registry,
+                                                  float maxDistance = 0.15f) const;
   [[nodiscard]] bool CanPlaceBlock(const glm::ivec3& position,
                                    const gm::ComponentRegistry& components) const;
 
@@ -45,7 +46,7 @@ class CollisionResolver {
   AABB UnionAABB(const AABB& a, const AABB& b) const;
   bool IsSolid(const glm::ivec3& worldPos) const;
   float SampleFrictionAtFeet(const Hitbox& hitbox);
-  const ChunkManager* chunkManager_;
+  const ChunkStorage* chunks_;
   const BlockManager* blockManager_;
 };
 

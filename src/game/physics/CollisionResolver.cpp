@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 
 namespace gm {
 
@@ -16,7 +17,8 @@ AABB CollisionResolver::UnionAABB(const AABB& a, const AABB& b) const {
 }
 
 bool CollisionResolver::IsSolid(const glm::ivec3& worldPos) const {
-  return chunkManager_->hasVoxel(worldPos) && chunkManager_->getVoxel(worldPos)->id != 0;
+  const std::optional<Voxel> voxel = chunks_->GetVoxel(worldPos);
+  return voxel.has_value() && voxel->id != 0;
 }
 
 static bool AabbOverlap(const AABB& a, const AABB& b) {
@@ -229,14 +231,9 @@ float CollisionResolver::SampleFrictionAtFeet(const Hitbox& hitbox) {
   bool foundSurface = false;
 
   for (const glm::vec3& point : feet) {
-    const glm::ivec3 voxelPos = glm::ivec3(point);
-
-    if (!chunkManager_->hasVoxel(voxelPos)) {
-      continue;
-    }
-
-    const auto voxel = chunkManager_->getVoxel(voxelPos);
-    if (!voxel || !voxel->id) {
+    // floor, а не усечение к нулю: в бесконечном мире координаты бывают отрицательными.
+    const std::optional<Voxel> voxel = chunks_->GetVoxel(glm::ivec3(glm::floor(point)));
+    if (!voxel.has_value() || voxel->id == 0) {
       continue;
     }
 

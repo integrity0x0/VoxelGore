@@ -1,35 +1,37 @@
 #pragma once
 
-#include <limits>
+#include <cassert>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include <memory>
 
-#include "ChannelDefinition.h"
 #include "../../util/hashers.h"
+#include "ChannelDefinition.h"
 
 namespace gm {
 
-using ChannelId = uint16_t;
-static constexpr ChannelId kInvalidChannelId = std::numeric_limits<ChannelId>::max();
-
 class ChannelRegistry {
  public:
-  explicit ChannelRegistry(const ChannelDefinition& sunDefinition);
+  ChannelRegistry();
 
-  [[nodiscard]] ChannelId Require(std::string_view id);
-  [[nodiscard]] ChannelId Register(ChannelDefinition definition);
+  [[nodiscard]] ChannelId Require(std::string_view name);
 
-  [[nodiscard]] ChannelId Find(std::string_view id) const;
-  [[nodiscard]] const ChannelDefinition* GetById(ChannelId id) const;
-  [[nodiscard]] const ChannelDefinition* GetByName(std::string_view name) const;
+  [[nodiscard]] ChannelId Find(std::string_view name) const;
+
+  [[nodiscard]] const ChannelDefinition& Get(ChannelId id) const {
+    assert(id < definitions_.size());
+    return definitions_[id];
+  }
+
+  [[nodiscard]] size_t GetSize() const { return definitions_.size(); }
 
  private:
-  std::unordered_map<std::string, ChannelId, util::StringHash, std::equal_to<>> ids_;
+  ChannelId Add(ChannelDefinition definition);
 
-  std::vector<std::unique_ptr<ChannelDefinition>> definitions_;
+  std::vector<ChannelDefinition> definitions_;
+  std::unordered_map<std::string, ChannelId, util::StringHash, std::equal_to<>> ids_;
 };
 
 }  // namespace gm
