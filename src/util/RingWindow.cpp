@@ -14,8 +14,8 @@ glm::uvec3 Vec3BitCeil(const glm::uvec3& vec) {
 uint32_t SubtractBox(const IBox& a, const IBox& b, std::array<IBox, 6>& out) {
   uint32_t count = 0;
   IBox cur = a;
-  for (size_t i = 0; i < 3; ++i) {
-    if (cur.lo[i] < b.lo[i]) {
+  for (int32_t i = 0; i < 3; ++i) {
+    if (cur.lo [i] < b.lo[i]) {
       IBox slab = cur;
       slab.hi[i] = std::min(cur.hi[i], b.lo[i]);
       out[count++] = slab;

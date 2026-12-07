@@ -52,7 +52,7 @@ class UiContainer : public UiElement {
   void ClearSelection() { selection_.Clear(); }
 
   void Render(UiRenderer& renderer) override;
-  void Relayout(const UiRect& rect) override;
+  void Relayout(const UiRect& rect, float uiScale) override;
 
   void OnChildCheckedChanged(UiElement& child) override { selection_.OnItemClicked(&child); }
 

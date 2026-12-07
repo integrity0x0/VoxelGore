@@ -42,9 +42,9 @@ gm::Block::Face PickFace(gm::BlockDebrisConfig::Face mode) {
 }  // namespace
 
 BlockDebrisEmitter::BlockDebrisEmitter(BlockRenderData& renderData,
-                                       const gm::ChunkManager& chunkManager,
+                                       const gm::ChunkStorage& chunkStorage,
                                        const gm::BlockManager& blockManager)
-    : renderData_(&renderData), PhysicalParticleEmitter(chunkManager, blockManager) {}
+    : renderData_(&renderData), PhysicalParticleEmitter(chunkStorage, blockManager) {}
 
 void BlockDebrisEmitter::Spawn(uint32_t blockId, const glm::vec3& position) {
   const gm::Block* block = blockManager_->GetBlock(blockId);

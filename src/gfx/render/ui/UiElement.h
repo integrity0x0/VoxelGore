@@ -253,9 +253,9 @@ class UiElement {
   // Layout
   [[nodiscard]] const UiResolvedLayout& GetResolvedLayout() const { return resolvedLayout_; }
 
-  void UpdateLayout(const UiRect& parentRect);
+  void UpdateLayout(const UiRect& parentRect, float uiScale);
 
-  virtual void Relayout(const UiRect& rect);
+  virtual void Relayout(const UiRect& rect, float uiScale);
 
   [[nodiscard]] virtual bool IsCheckable() const { return false; }
   [[nodiscard]] virtual bool IsChecked() const { return false; }
@@ -292,12 +292,15 @@ class UiElement {
   [[nodiscard]] static UiRect ScaleAround(glm::vec2 pos, glm::vec2 size, glm::vec2 origin,
                                           float scale);
 
-  [[nodiscard]] static float ResolveLength(const UiLength& length, float parentSize) {
-    return length.unit == UiUnit::Percent ? length.value * parentSize / 100.0f : length.value;
+  [[nodiscard]] static float ResolveLength(const UiLength& length, float parentSize,
+                                           float uiScale = 1.0f) {
+    return length.unit == UiUnit::Percent ? length.value * parentSize / 100.0f
+                                          : length.value * uiScale;
   }
 
-  [[nodiscard]] virtual glm::vec2 ResolveSize(const UiRect& parent) const {
-    return {ResolveLength(size_.x, parent.size.x), ResolveLength(size_.y, parent.size.y)};
+  [[nodiscard]] virtual glm::vec2 ResolveSize(const UiRect& parent, float uiScale) const {
+    return glm::vec2(ResolveLength(size_.x, parent.size.x, uiScale),
+                     ResolveLength(size_.y, parent.size.y, uiScale));
   }
 
   

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../../game/voxel/ChunkManager.h"
+#include "../../../game/voxel/ChunkStorage.h"
 #include "../../../game/lighting/Lighting.h"
 #include "../billboard/BillboardRenderBucket.h"
 #include "BlockDebrisEmitter.h"
@@ -13,7 +13,7 @@ namespace gfx {
 class ParticleEngine {
  public:
   ParticleEngine(Atlas& generalAtlas, BlockRenderData& renderData,
-                 const gm::BlockManager& blockManager, const gm::ChunkManager& chunkManager,
+                 const gm::BlockManager& blockManager, const gm::ChunkStorage& chunkStorage,
                  const gm::Lighting& lighting, const gm::Environment& enviroment,
                  BillboardRenderBucket& generalBucket, BillboardRenderBucket& blockBucket);
 
@@ -27,7 +27,7 @@ class ParticleEngine {
 
  private:
   Atlas* generalAtlas_;
-  const gm::ChunkManager* chunkManager_;
+  const gm::ChunkStorage* chunkStorage_;
   const gm::Lighting* lighting_;
   const gm::Environment* enviroment_;
   BlockRenderData* blockRenderData_;

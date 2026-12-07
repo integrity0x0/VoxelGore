@@ -96,7 +96,7 @@ void Ui::Clear() { pages_ = {}; }
 
 void Ui::UpdateLayout() {
   for (size_t i = stackView_.firstRender; i < pages_.size(); ++i) {
-    pages_[i]->UpdateLayout(screen_);
+    pages_[i]->UpdateLayout(screen_, uiScale_);
   }
 }
 
@@ -104,8 +104,9 @@ void Ui::Resize(VkExtent2D extent) {
   glm::vec2 screenSize(extent.width, extent.height);
   screen_ = {glm::vec2(0.0f), screenSize};
   ndcScale_ = 2.0f / screenSize;
+  uiScale_ = std::clamp(extent.height / kBaseHeight, kScaleMin, kScaleMax);
   for (auto& it : cached_) {
-    it.second->Relayout(screen_);
+    it.second->Relayout(screen_, uiScale_);
   }
 }
 

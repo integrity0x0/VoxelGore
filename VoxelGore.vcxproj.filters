@@ -52,15 +52,13 @@
     <ClCompile Include="src\core\Window.cpp" />
     <ClCompile Include="src\Engine.cpp" />
     <ClCompile Include="src\game\LibControl.cpp" />
-    <ClCompile Include="src\game\lighting\ChannelProcessor.cpp" />
-    <ClCompile Include="src\game\lighting\Lighting.cpp" />
+    <ClCompile Include="src\game\lighting\Channel.cpp" />
     <ClCompile Include="src\game\physics\CollisionResolver.cpp" />
     <ClCompile Include="src\game\voxel\Block.cpp" />
     <ClCompile Include="src\game\voxel\BlockDebrisParser.cpp" />
     <ClCompile Include="src\game\voxel\BlockManager.cpp" />
     <ClCompile Include="src\game\voxel\BlockParser.cpp" />
     <ClCompile Include="src\game\voxel\Chunk.cpp" />
-    <ClCompile Include="src\game\voxel\ChunkManager.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\script\LuaScript.cpp" />
     <ClCompile Include="src\script\LuaState.cpp" />
@@ -104,9 +102,7 @@
     <ClCompile Include="src\util\files.cpp" />
     <ClCompile Include="src\game\lighting\LightChunk.cpp" />
     <ClCompile Include="src\game\lighting\LightChunkStorage.cpp" />
-    <ClCompile Include="src\game\lighting\ChannelRegistry.cpp" />
     <ClCompile Include="src\game\lighting\ChannelParser.cpp" />
-    <ClCompile Include="src\game\lighting\BlockLightCache.cpp" />
     <ClCompile Include="src\WorldSession.cpp" />
     <ClCompile Include="src\PlayerController.cpp" />
     <ClCompile Include="src\RenderWorld.cpp" />
@@ -192,6 +188,13 @@
     <ClCompile Include="src\gfx\render\ui\UiTextureRegionBinding.cpp" />
     <ClCompile Include="src\gfx\render\ui\UiImageResolver.cpp" />
     <ClCompile Include="src\gfx\render\skybox\Sky.cpp" />
+    <ClCompile Include="src\game\voxel\ChunkGenerator.cpp" />
+    <ClCompile Include="src\game\WorldStreamer.cpp" />
+    <ClCompile Include="src\util\RingIndexer.cpp" />
+    <ClCompile Include="src\util\RingWindow.cpp" />
+    <ClCompile Include="src\game\lighting\ChannelRegistry.cpp" />
+    <ClCompile Include="src\game\lighting\BlockLightTable.cpp" />
+    <ClCompile Include="src\game\lighting\Lighting.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\game\entity\EntityManager.h" />
@@ -205,8 +208,7 @@
     <ClInclude Include="src\game\ControlState.h" />
     <ClInclude Include="src\game\entity\Entity.h" />
     <ClInclude Include="src\game\LibControl.h" />
-    <ClInclude Include="src\game\lighting\ChannelProcessor.h" />
-    <ClInclude Include="src\game\lighting\Lighting.h" />
+    <ClInclude Include="src\game\lighting\Channel.h" />
     <ClInclude Include="src\game\physics\CollisionResolver.h" />
     <ClInclude Include="src\game\physics\Hitbox.h" />
     <ClInclude Include="src\game\voxel\Block.h" />
@@ -215,7 +217,6 @@
     <ClInclude Include="src\game\voxel\BlockManager.h" />
     <ClInclude Include="src\game\voxel\BlockParser.h" />
     <ClInclude Include="src\game\voxel\Chunk.h" />
-    <ClInclude Include="src\game\voxel\ChunkManager.h" />
     <ClInclude Include="src\game\voxel\Voxel.h" />
     <ClInclude Include="src\script\LuaScript.h" />
     <ClInclude Include="src\script\LuaState.h" />
@@ -281,12 +282,9 @@
     <ClInclude Include="src\util\files.h" />
     <ClInclude Include="src\game\lighting\LightChunk.h" />
     <ClInclude Include="src\game\lighting\LightChunkStorage.h" />
-    <ClInclude Include="src\game\lighting\ChannelRegistry.h" />
     <ClInclude Include="src\game\lighting\ChannelParser.h" />
     <ClInclude Include="src\game\lighting\ChannelDefinition.h" />
-    <ClInclude Include="src\game\lighting\BlockLightCache.h" />
     <ClInclude Include="src\util\containers.h" />
-    <ClInclude Include="src\game\lighting\LightChannel.h" />
     <ClInclude Include="src\WorldSession.h" />
     <ClInclude Include="src\PlayerController.h" />
     <ClInclude Include="src\RenderWorld.h" />
@@ -405,6 +403,21 @@
     <ClInclude Include="src\gfx\render\ui\UiTextureRegionBinding.h" />
     <ClInclude Include="src\FrameProfiler.h" />
     <ClInclude Include="src\gfx\render\skybox\Sky.h" />
+    <ClInclude Include="src\game\lighting\LightChunkSet.h" />
+    <ClInclude Include="src\game\voxel\ChunkModifications.h" />
+    <ClInclude Include="src\game\voxel\ChunkStorage.h" />
+    <ClInclude Include="src\game\voxel\ChunkGenerator.h" />
+    <ClInclude Include="src\game\WorldStreamer.h" />
+    <ClInclude Include="src\util\IBox.h" />
+    <ClInclude Include="src\util\RingGrid.h" />
+    <ClInclude Include="src\util\RingIndexer.h" />
+    <ClInclude Include="src\util\RingWindow.h" />
+    <ClInclude Include="src\game\voxel\Coords.h" />
+    <ClInclude Include="src\game\lighting\BlockLightTable.h" />
+    <ClInclude Include="src\game\lighting\ChannelRegistry.h" />
+    <ClInclude Include="src\game\lighting\Lighting.h" />
+    <ClInclude Include="src\util\Deadline.h" />
+    <ClInclude Include="src\gfx\render\chunk\ChunkMeshStorage.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="changelog.txt" />

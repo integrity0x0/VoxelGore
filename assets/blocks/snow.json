@@ -1,0 +1,7 @@
+{
+  "id": "snow",
+  "textures": {
+    "all": "blocks/materials/snow.png"
+  },
+  "debris": {}
+}

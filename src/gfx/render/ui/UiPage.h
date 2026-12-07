@@ -65,8 +65,8 @@ class UiPage {
   std::vector<std::string> AttachScript(script::LuaScript&& script);
   [[nodiscard]] const std::optional<script::LuaScript>& GetScript() { return script_; }
 
-  void UpdateLayout(const UiRect& screen);
-  void Relayout(const UiRect& screen);
+  void UpdateLayout(const UiRect& screen, float uiScale);
+  void Relayout(const UiRect& screen, float uiScale);
   void Render(UiRenderer& renderer);
  private:
   using ElementsById = std::unordered_map<std::string, UiElement*, util::StringHash, std::equal_to<>>;

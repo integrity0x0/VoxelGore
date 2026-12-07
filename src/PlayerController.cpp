@@ -143,12 +143,13 @@ void PlayerController::TryBreak(WorldSession& session, gfx::ParticleEngine* part
     return;
   }
 
-  auto voxel = session.GetWorld().GetChunks().getVoxel(hit->ipos);
+  auto voxel = session.GetWorld().GetChunks().GetVoxel(hit->ipos);
   if (!voxel) return;
 
   if (particles) {
     particles->SpawnBlockDebris(voxel->id, glm::vec3(hit->ipos) + glm::vec3(0.5f));
-    if (voxel->id == 13) particles->SpawnExplosion(hit->pos);
+    if (voxel->id == 13) 
+      particles->SpawnExplosion(hit->pos);
   }
 
   session.SetVoxel(hit->ipos, 0);

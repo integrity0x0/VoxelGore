@@ -88,29 +88,29 @@ void UiElement::UpdateVisual() const {
   resolvedVisual_ = std::move(r);
 }
 
-void UiElement::UpdateLayout(const UiRect& parentRect) {
+void UiElement::UpdateLayout(const UiRect& parentRect, float uiScale) {
   if (layoutDirty_) {
-    Relayout(parentRect);
+    Relayout(parentRect, uiScale);
     return;
   }
   if (!childDirty_) return;
 
   childDirty_ = false;
   const UiRect content = resolvedLayout_.rect;
-  for (const auto& child : GetChildren()) child->UpdateLayout(content);
+  for (const auto& child : GetChildren()) child->UpdateLayout(content, uiScale);
 }
 
-void UiElement::Relayout(const UiRect& rect) {
+void UiElement::Relayout(const UiRect& rect, float uiScale) {
   layoutDirty_ = false;
 
-  resolvedLayout_.rect.size = ResolveSize(rect);
+  resolvedLayout_.rect.size = ResolveSize(rect, uiScale);
   const glm::vec2& layoutSize = resolvedLayout_.rect.size;
 
   const float posX =
-      pos_.x.unit == UiUnit::Percent ? pos_.x.value * rect.size.x / 100.0f : pos_.x.value;
+      pos_.x.unit == UiUnit::Percent ? pos_.x.value * rect.size.x / 100.0f : pos_.x.value * uiScale;
 
   const float posY =
-      pos_.y.unit == UiUnit::Percent ? pos_.y.value * rect.size.y / 100.0f : pos_.y.value;
+      pos_.y.unit == UiUnit::Percent ? pos_.y.value * rect.size.y / 100.0f : pos_.y.value * uiScale;
 
   const float anchorFactorX = kAlignmentFactors[static_cast<size_t>(anchor_.x)];
   const float anchorFactorY = kAlignmentFactors[static_cast<size_t>(anchor_.y)];
@@ -121,7 +121,6 @@ void UiElement::Relayout(const UiRect& rect) {
   auto& layoutPos = resolvedLayout_.rect.pos;
 
   layoutPos.x = rect.pos.x + rect.size.x * anchorFactorX + posX - layoutSize.x * pivotFactorX;
-
   layoutPos.y = rect.pos.y + rect.size.y * anchorFactorY + posY - layoutSize.y * pivotFactorY;
 
   if (padding_) {
@@ -129,20 +128,18 @@ void UiElement::Relayout(const UiRect& rect) {
 
     padding.left = padding_->left.unit == UiUnit::Percent
                        ? padding_->left.value / 100.0f * rect.size.x
-                       : padding_->left.value;
+                       : padding_->left.value * uiScale;
 
-    padding.top =
-        padding_->top.unit == UiUnit::Percent ? padding_->top.value / 100.0f * rect.size.y
-                                                        : padding_->top.value;
+    padding.top = padding_->top.unit == UiUnit::Percent ? padding_->top.value / 100.0f * rect.size.y
+                                                        : padding_->top.value * uiScale;
 
     padding.right = padding_->right.unit == UiUnit::Percent
                         ? padding_->right.value / 100.0f * rect.size.x
-                        : padding_->right.value;
+                        : padding_->right.value * uiScale;
 
     padding.bottom = padding_->bottom.unit == UiUnit::Percent
                          ? padding_->bottom.value / 100.0f * rect.size.y
-                         : padding_->bottom.value;
+                         : padding_->bottom.value * uiScale;
   }
 }
-
 }  // namespace gfx

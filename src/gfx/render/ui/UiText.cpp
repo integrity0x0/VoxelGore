@@ -7,17 +7,19 @@ namespace gfx {
 
 void UiText::UpdateVisual() const {
   UiElement::UpdateVisual();
-  UpdateTextLayout();
 }
 
-void UiText::UpdateTextLayout() const {
-   const UiResolvedVisual& v = resolvedVisual_;
+void UiText::UpdateTextLayout(float uiScale) const {
+  const UiResolvedVisual& v = resolvedVisual_;
   UiTextLayout& out = resolvedTextLayout_;
 
   Font* font = v.font ? v.font->FindFont({v.fontWeight, v.italic}) : nullptr;
-  const uint32_t pixelSize = static_cast<uint32_t>(std::max(1.0f, std::round(v.fontSize)));
 
-  if (out.font == font && out.pixelSize == pixelSize && out.text == v.text) return;
+  const uint32_t pixelSize =
+      static_cast<uint32_t>(std::max(1.0f, std::round(v.fontSize * uiScale)));
+
+  if (out.font == font && out.pixelSize == pixelSize && out.text == v.text)
+    return;
 
   out.font = font;
   out.pixelSize = pixelSize;
@@ -68,21 +70,28 @@ void UiText::UpdateTextLayout() const {
   out.size = {maxWidth, static_cast<float>(line + 1) * lineHeight};
 }
 
-glm::vec2 UiText::ResolveSize(const UiRect& parent) const {
-  const bool autoX = size_.x.unit == UiUnit::Auto;
-  const bool autoY = size_.y.unit == UiUnit::Auto;
+glm::vec2 UiText::ResolveSize(const UiRect& parent, float uiScale) const {
+  bool autoX = size_.x.unit == UiUnit::Auto;
+  bool autoY = size_.y.unit == UiUnit::Auto;
 
   glm::vec2 result(autoX ? 0.0f : ResolveLength(size_.x, parent.size.x),
                    autoY ? 0.0f : ResolveLength(size_.y, parent.size.y));
 
-  if (autoX || autoY) {
-    std::ignore = GetResolvedVisual();
+  result *= uiScale;
 
-    const glm::vec2& measured = resolvedTextLayout_.size;
-    if (autoX) result.x = measured.x;
-    if (autoY) result.y = measured.y;
+  if (autoX || autoY) {
+    if (autoX) result.x = resolvedTextLayout_.size.x;
+    if (autoY) result.y = resolvedTextLayout_.size.y;
   }
   return result;
+}
+
+void UiText::Relayout(const UiRect& rect, float uiScale) {
+  std::ignore = GetResolvedVisual();
+  UpdateTextLayout(uiScale);
+  lastShadowScale_ = uiScale;
+
+  UiElement::Relayout(rect, uiScale);
 }
 
 void UiText::Render(UiRenderer& renderer) {
@@ -97,8 +106,8 @@ void UiText::RenderText(UiRenderer& renderer) {
   const std::vector<UiGlyphQuad>& quads = resolvedTextLayout_.quads;
   if (quads.empty()) return;
 
-  const glm::vec2 origin = resolvedLayout_.rect.pos;
-  const glm::vec2 pivot = GetPivotPoint();
+  glm::vec2 origin = resolvedLayout_.rect.pos;
+  glm::vec2 pivot = GetPivotPoint();
 
   auto draw = [&](const glm::vec4& color, const glm::vec2& extraOffset) {
     for (const UiGlyphQuad& q : quads) {
@@ -107,7 +116,9 @@ void UiText::RenderText(UiRenderer& renderer) {
     }
   };
 
-  if (v.textShadow && v.shadowColor.a > 0.001f) draw(v.shadowColor, v.shadowOffset);
+  if (v.textShadow && v.shadowColor.a > 0.001f) {
+    draw(v.shadowColor, v.shadowOffset * lastShadowScale_);
+  }
 
   draw(v.color, {0.0f, 0.0f});
 }

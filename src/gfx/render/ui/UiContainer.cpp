@@ -9,10 +9,10 @@ void UiContainer::Render(UiRenderer& renderer) {
   }
 }
 
-void UiContainer::Relayout(const UiRect& rect) {
-  UiElement::Relayout(rect);
+void UiContainer::Relayout(const UiRect& rect, float uiScale) {
+  UiElement::Relayout(rect, uiScale);
   for (auto& child : children_) {
-    child->Relayout(GetResolvedLayout().rect);
+    child->Relayout(GetResolvedLayout().rect, uiScale);
   }
 }
 

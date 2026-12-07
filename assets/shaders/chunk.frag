@@ -11,7 +11,7 @@ layout(location = 0) in VertexData {
   mediump vec3 fogColor;
 
 #ifdef SHADOWS_ENABLED
-  flat uint shadowEnabled;
+  flat uint fullyShadowed;
   highp vec4 shadowCoord;
 #endif
 } iVert;
@@ -40,15 +40,17 @@ void main() {
 #endif
 
 #ifdef SHADOWS_ENABLED
-  if (iVert.shadowEnabled != 0) {
-    const float shadow = CalcShadow(
-        uShadowMap,
-        iVert.shadowCoord);
+  if (iVert.fullyShadowed != 0) {
+    const bool inShadowMap =
+        iVert.shadowCoord.x >= 0.0 && iVert.shadowCoord.x <= 1.0 &&
+        iVert.shadowCoord.y >= 0.0 && iVert.shadowCoord.y <= 1.0 &&
+        iVert.shadowCoord.z >= 0.0 && iVert.shadowCoord.z <= 1.0;
 
-    oFragColor.rgb *= mix(
-        kShadowColor,
-        vec3(1.0),
-       shadow);
+    float shadow = 1.0;
+    if (inShadowMap) {
+      shadow = CalcShadow(uShadowMap, iVert.shadowCoord);
+    }
+    oFragColor.rgb *= mix(kShadowColor, vec3(1.0), shadow);
   } else {
     oFragColor.rgb *= kShadowColor;
   }

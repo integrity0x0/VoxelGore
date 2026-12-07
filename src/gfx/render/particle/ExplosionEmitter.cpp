@@ -40,14 +40,14 @@ void ExplosionEmitter::Spawn(const glm::vec3& position, float power) {
   emitters_.push_back(em);
 }
 
-void ExplosionEmitter::emitBurst(const ActiveEmitter& em) {
+void ExplosionEmitter::EmitBurst(const ActiveEmitter& em) {
   if (variants_.empty()) return;
 
-  const float life01 = std::clamp(em.age / kEmitterLife, 0.0f, 1.0f);
-  const float sizeScale = 1.0f - 0.6f * life01;
-  const float baseSize = randRange(4.5f, 12.0f) * sizeScale * (em.power / 4.0f);
+  float life01 = std::clamp(em.age / kEmitterLife, 0.0f, 1.0f);
+  float sizeScale = 1.0f - 0.6f * life01;
+  float baseSize = randRange(4.5f, 12.0f) * sizeScale * (em.power / 4.0f);
 
-  for (int i = 0; i < kParticlesPerBurst; ++i) {
+  for (size_t i = 0; i < kParticlesPerBurst; ++i) {
     size_t variantId = static_cast<size_t>(rand01() * variants_.size()) % variants_.size();
     const SpriteSheet& sheet = variants_[variantId];
 
@@ -79,9 +79,8 @@ void ExplosionEmitter::emitBurst(const ActiveEmitter& em) {
   }
 }
 
-const SpriteSheet& ExplosionEmitter::pickVariant() const {
-  const size_t idx = static_cast<size_t>(rand01() * variants_.size()) % variants_.size();
-
+const SpriteSheet& ExplosionEmitter::PickVariant() const {
+  size_t idx = static_cast<size_t>(rand01() * variants_.size()) % variants_.size();
   return variants_[idx];
 }
 
@@ -90,7 +89,7 @@ void ExplosionEmitter::Update(float dt) {
     em.age += dt;
 
     while (em.age >= em.nextEmit && em.nextEmit < kEmitterLife) {
-      emitBurst(em);
+      EmitBurst(em);
       em.nextEmit += kEmitInterval;
     }
   }

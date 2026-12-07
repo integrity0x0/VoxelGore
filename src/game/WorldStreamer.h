@@ -28,6 +28,7 @@ class WorldStreamer {
   WorldStreamer(ChunkStorage& chunkStorage, Lighting& lighting, ChunkModifications& modifications,
                 BlockManager& blockManager);
 
+<<<<<<< HEAD
   // Центрирует окно на колонке чанка centerChunk (y игнорируется, окно по высоте неподвижно).
   // Можно звать каждый кадр: если окно не сдвинулось, ничего не делает.
   void MoveCenterTo(const glm::ivec3& centerChunk);
@@ -38,6 +39,15 @@ class WorldStreamer {
 
   // Можно ли строить меш чанка: колонка прошла все шаги, свет вокруг итоговый.
   [[nodiscard]] bool IsMeshable(const glm::ivec3& chunkPos) const;
+=======
+  void MoveCenterTo(const glm::ivec3& centerChunk);
+
+  bool Update(const util::Deadline& deadline);
+
+  [[nodiscard]] bool IsMeshable(const glm::ivec3& chunkPos) const;
+
+  static constexpr int32_t kMargin = 2;
+>>>>>>> 677bb53 (endless world)
 
  private:
   enum class Stage : uint8_t { Empty, Generated, Lit, Meshed };
@@ -47,9 +57,15 @@ class WorldStreamer {
     return {column.x, 0, column.y};
   }
 
+<<<<<<< HEAD
   bool GenerateColumn(const glm::ivec2& column, const util::Deadline& deadline);
   [[nodiscard]] bool NeighboursAtLeast(const glm::ivec2& column, Stage required) const;
   void MarkColumnDirty(const glm::ivec2& column);
+=======
+  bool GenerateColumn(glm::ivec2 column, const util::Deadline& deadline);
+  [[nodiscard]] bool NeighboursAtLeast(glm::ivec2 column, Stage required) const;
+  void MarkColumnDirty(glm::ivec2 column);
+>>>>>>> 677bb53 (endless world)
 
   std::reference_wrapper<ChunkStorage> chunkStorage_;
   std::reference_wrapper<Lighting> lighting_;

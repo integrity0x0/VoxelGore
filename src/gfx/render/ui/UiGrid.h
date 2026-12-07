@@ -55,7 +55,7 @@ class UiGrid : public UiContainer {
  private:
   void ArrangeChildren();
 
-  [[nodiscard]] glm::vec2 ResolveSize(const UiRect& parent) const override;
+  [[nodiscard]] glm::vec2 ResolveSize(const UiRect& parent, float uiScale) const override;
 
   glm::vec2 cell_ = glm::ivec2(0);
   glm::vec2 gap_ = glm::ivec2(0);

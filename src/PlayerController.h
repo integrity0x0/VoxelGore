@@ -21,7 +21,7 @@ class PlayerController {
   static constexpr float kJumpVelocity = 7.953f;
   static constexpr float kReachDistance = 6.0f;
   static constexpr float kMoveSpeed = 6.0f;
-  static constexpr glm::vec3 kSpawnpoint = glm::vec3(16.0f, 16.0f, 16.0f);
+  static constexpr glm::vec3 kSpawnpoint = glm::vec3(-300.0f, 40.0f, -300.0f);
   PlayerController(WorldSession& session, const glm::vec3& spawnPos);
 
 #ifndef __ANDROID__

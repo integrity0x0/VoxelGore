@@ -7,7 +7,6 @@
 #include "../../../game/entity/HealthSystem.h"
 #include "../../../game/physics/HitboxComponent.h"
 #include "../../../game/entity/BleedComponent.h"
-#include "../../../game/voxel/ChunkManager.h"
 #include "../../../game/lighting/Lighting.h"
 #include "../model/ModelRenderer.h"
 #include "../billboard/BillboardRenderer.h"

@@ -26,7 +26,6 @@ class UiText final : public UiElement {
 
   [[nodiscard]] UiElementType GetNodeType() const override { return UiElementType::Text; }
 
-  // ---- Text ----
   [[nodiscard]] const std::optional<std::u32string>& GetText() const { return baseVisual_.text; }
 
   [[nodiscard]] std::string GetTextUtf8() const {
@@ -43,17 +42,14 @@ class UiText final : public UiElement {
     OnTextContentChanged();
   }
 
-  void SetText(std::string_view utf8) { 
-    SetText(util::Utf8ToUtf32(utf8)); 
-    OnTextContentChanged();
-  }
+  void SetText(std::string_view utf8) { SetText(util::Utf8ToUtf32(utf8)); }
 
   [[nodiscard]] FontFamily* GetFont() const { return baseVisual_.font; }
 
   void SetFont(FontFamily* font) {
     if (baseVisual_.font == font) return;
     baseVisual_.font = font;
-    MarkVisualDirty();
+    OnTextContentChanged();
   }
 
   void SetShadowEnabled(bool enabled) {
@@ -83,7 +79,7 @@ class UiText final : public UiElement {
 
   void SetItalic(bool italic) {
     baseVisual_.italic = italic;
-    MarkVisualDirty();
+    OnTextContentChanged();
   }
 
   [[nodiscard]] bool IsShadowEnabled() const {
@@ -91,21 +87,23 @@ class UiText final : public UiElement {
   }
 
   void Render(UiRenderer& renderer) override;
+  void Relayout(const UiRect& rect, float uiScale) override;
 
-  private:
+ private:
   void RenderText(UiRenderer& renderer);
 
   void UpdateVisual() const override;
-  void UpdateTextLayout() const;
+  void UpdateTextLayout(float uiScale) const;
 
-  glm::vec2 ResolveSize(const UiRect& parent) const override;
+  glm::vec2 ResolveSize(const UiRect& parent, float uiScale) const override;
 
   void OnTextContentChanged() {
     MarkVisualDirty();
-    if (size_.x.unit == UiUnit::Auto || size_.y.unit == UiUnit::Auto) MarkLayoutDirty();
+    MarkLayoutDirty();
   }
 
   mutable UiTextLayout resolvedTextLayout_;
+  mutable float lastShadowScale_ = 1.0f;
 };
 
 }  // namespace gfx

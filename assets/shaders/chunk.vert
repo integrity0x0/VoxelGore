@@ -17,7 +17,7 @@ layout(location = 0) out VertexData {
   mediump vec3 fogColor;
 
 #ifdef SHADOWS_ENABLED
-  flat uint shadowEnabled;
+  flat uint fullyShadowed;
   highp vec4 shadowCoord;
 #endif
 } oVert;
@@ -82,9 +82,9 @@ void main() {
 
 #ifdef SHADOWS_ENABLED
   float lightFacing = dot(faceNormal, -uGameData.lightDir);
-  oVert.shadowEnabled = uint(lightFacing > 0.0);
+  oVert.fullyShadowed = uint(lightFacing > 0.0);
 
-  if (oVert.shadowEnabled != 0) {
+  if (oVert.fullyShadowed != 0) {
     vec3 offsetWorldPos = worldPos.xyz + faceNormal * 0.4;
 
     vec4 lightSpacePos =

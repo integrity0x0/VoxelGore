@@ -2,12 +2,12 @@
 
 namespace gfx {
 
-PhysicalParticleEmitter::PhysicalParticleEmitter(const gm::ChunkManager& chunkManager,
+PhysicalParticleEmitter::PhysicalParticleEmitter(const gm::ChunkStorage& chunkStorage,
                                                  const gm::BlockManager& blockManager) 
-    : chunkManager_(&chunkManager), blockManager_(&blockManager) {}
+    : chunkStorage_(&chunkStorage), blockManager_(&blockManager) {}
 
 bool PhysicalParticleEmitter::IsObstacle(const glm::ivec3& pos) const {
-  const auto vox = chunkManager_->getVoxel(pos);
+  const auto vox = chunkStorage_->GetVoxel(pos);
   if (!vox || !vox->id) return false;
 
   const gm::Block* block = blockManager_->GetBlock(vox->id);

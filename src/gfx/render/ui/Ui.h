@@ -13,6 +13,8 @@
 namespace gfx {
 class Ui {
  public:
+  static constexpr float kBaseHeight = 1080.0f;
+  static constexpr float kScaleMin = 0.6f, kScaleMax = 1.5f;
   Ui(const vkcore::Device& device, vkcore::BufferAllocator& bufferAllocator,
      const vkcore::RenderPass& renderPass, const ShaderCompiler& shaderCompiler,
      script::LuaState& luaState, MaterialManager& materialManager, FontManager& fontManager,
@@ -67,6 +69,7 @@ class Ui {
   StackView stackView_ = {};
   UiRect screen_;
   glm::vec2 ndcScale_ = glm::vec2(1.0f);
+  float uiScale_ = 1.0f;
   UiEventQueue events_;
   UiInputRouter inputRouter_;
   UiTriggerDispatcher triggerDispatcher_;

@@ -4,21 +4,21 @@ namespace gfx {
 
 ParticleEngine::ParticleEngine(Atlas& generalAtlas, BlockRenderData& blockRenderData,
                                const gm::BlockManager& blockManager,
-                               const gm::ChunkManager& chunkManager,
+                               const gm::ChunkStorage& chunkStorage,
                                const gm::Lighting& lighting,
                                const gm::Environment& enviroment,
                                BillboardRenderBucket& generalBucket,
                                BillboardRenderBucket& blockBucket)
     : generalAtlas_(&generalAtlas),
-      chunkManager_(&chunkManager),
+      chunkStorage_(&chunkStorage),
       lighting_(&lighting),
       enviroment_(&enviroment),
       blockRenderData_(&blockRenderData),
       generalBucket_(&generalBucket),
       blockBucket_(&blockBucket),
-      blockDebrisEmitter_(blockRenderData, chunkManager, blockManager),
+      blockDebrisEmitter_(blockRenderData, chunkStorage, blockManager),
       explosionEmitter_(generalAtlas),
-      bloodEmitter_(generalAtlas, blockManager, chunkManager) {}
+      bloodEmitter_(generalAtlas, blockManager, chunkStorage) {}
 
 void ParticleEngine::SpawnBlockDebris(uint32_t blockId, const glm::vec3& pos) {
   blockDebrisEmitter_.Spawn(blockId, pos);

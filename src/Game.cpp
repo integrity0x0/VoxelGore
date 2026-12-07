@@ -69,14 +69,14 @@ Game::Game(std::unique_ptr<core::Window> window) : window_(std::move(window)) {
 
 #endif
 
-constexpr uint32_t kWorldW = 4;
-constexpr uint32_t kWorldH = 1;
-constexpr uint32_t kWorldD = 4;
+constexpr uint32_t kVisibleLen = 8;
+constexpr uint32_t kWorldHeight = 6;
 
 void Game::Init() {
   const vkcore::Device& device = engine_->getDevice();
 
-  session_ = std::make_unique<gm::WorldSession>(kWorldW, kWorldH, kWorldD, core::kAssetsPrefix);
+  session_ = std::make_unique<gm::WorldSession>(kVisibleLen * 2, kWorldHeight, kVisibleLen * 2,
+                                                core::kAssetsPrefix);
 
   libInv_ = std::make_unique<gm::LibInventory>(hotbar_, session_->GetBlocks(), luaState_);
 
@@ -108,14 +108,12 @@ void Game::Init() {
           .setCullMode(VK_CULL_MODE_NONE)
           .Build(crosshairLayout_->GetHandle(), engine_->GetRenderPass().GetHandle()));
 
-  const glm::vec3 worldCenter((kWorldW * static_cast<float>(gm::Chunk::kLength)) * 0.5f,
-                              (kWorldH * static_cast<float>(gm::Chunk::kLength)) * 0.5f,
-                              (kWorldD * static_cast<float>(gm::Chunk::kLength)) * 0.5f);
-
   player_ = std::make_unique<gm::PlayerController>(*session_, glm::vec3(16, 70, 16));
 
+  session_->GetStreamer().MoveCenterTo(gm::coords::ToChunk(player_->GetHitbox().pos));
+
   session_->entities().Create("barrel", glm::vec3(8.0f));
-  session_->entities().Create("integrity", worldCenter + glm::vec3(10.0f));
+  session_->entities().Create("integrity", player_->kSpawnpoint + glm::vec3(10.0f));
 
   std::ignore = render_->GetTextures().Load(core::kAssetsPrefix + "images/blank.png", "blank");
 
@@ -123,8 +121,7 @@ void Game::Init() {
 
   lastFrameTime_ = std::chrono::steady_clock::now();
 
-  std::cout << "[INFO] Game started. Chunks: " << session_->GetWorld().GetChunks().getChunks().size()
-            << "\n";
+  std::cout << "[INFO] Game started.\n";
 }
 
 Game::~Game() {
@@ -292,6 +289,8 @@ bool Game::Frame(const core::InputState& inputState) {
 
   session_->Update(dt_);
 
+  session_->GetStreamer().MoveCenterTo(gm::coords::ToChunk(player_->GetHitbox().pos));
+
   if (auto* bar = render_->GetHpBar()) {
     if (auto* hp =
             session_->components().Storage<gm::HealthComponent>().Get(player_->GetPlayer().id)) {
@@ -306,7 +305,7 @@ bool Game::Frame(const core::InputState& inputState) {
       text->SetText(s);
     }
   }
-  render_->UpdateDirty(cmd, frame);
+  render_->UpdateDirty(cmd, player_->GetCamera(), frame);
   render_->GetUi().UpdateLayout();
   player_->UpdateCamera(dt_);
   player_->UpdateDamage(dt_);

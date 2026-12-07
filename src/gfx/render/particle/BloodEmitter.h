@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../../game/voxel/BlockManager.h"
-#include "../../../game/voxel/ChunkManager.h"
+#include "../../../game/voxel/ChunkStorage.h"
 #include "../../common/texture/Atlas.h"
 #include "PhysicalParticleEmitter.h"
 
@@ -10,7 +10,7 @@ namespace gfx {
 class BloodEmitter : public PhysicalParticleEmitter {
  public:
   BloodEmitter(const Atlas& atlas, const gm::BlockManager& blockManager,
-               const gm::ChunkManager& chunkManager);
+               const gm::ChunkStorage& chunkStorage);
 
   void Spawn(const glm::vec3& pos, const glm::vec3& normal, float damage);
   void Update(float dt) override;
@@ -29,7 +29,7 @@ class BloodEmitter : public PhysicalParticleEmitter {
   static constexpr float kCountPerDamage = 1.8f;
 
   const gm::BlockManager* blockManager_;
-  const gm::ChunkManager* chunkManager_;
+  const gm::ChunkStorage* chunkStorage_;
   UvRegion blankRegion_ = {};
 };
 

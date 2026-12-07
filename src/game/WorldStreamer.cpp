@@ -58,6 +58,7 @@ bool WorldStreamer::Update(const util::Deadline& deadline) {
   glm::ivec3 center = chunkStorage_.get().GetCenter();
   glm::ivec2 centerColumn(center.x, center.z);
 
+<<<<<<< HEAD
   std::ignore = lighting.Update(deadline);
 
   bool didWork = false;
@@ -66,6 +67,14 @@ bool WorldStreamer::Update(const util::Deadline& deadline) {
   for (const glm::ivec2& offset : order_) {
     if (didWork && deadline.Expired()) {
       interrupted = true;
+=======
+  lighting.Update(deadline);
+
+  bool didWork = false;
+
+  for (const glm::ivec2& offset : order_) {
+    if (didWork && deadline.Expired()) {
+>>>>>>> 677bb53 (endless world)
       break;
     }
 
@@ -98,7 +107,11 @@ bool WorldStreamer::Update(const util::Deadline& deadline) {
     }
   }
 
+<<<<<<< HEAD
   return !didWork && !interrupted && lighting.IsIdle();
+=======
+  return !didWork && lighting.IsIdle();
+>>>>>>> 677bb53 (endless world)
 }
 
 bool WorldStreamer::IsMeshable(const glm::ivec3& chunkPos) const {
@@ -118,7 +131,11 @@ bool WorldStreamer::GenerateColumn(glm::ivec2 column, const util::Deadline& dead
     if (chunks.IsLoaded(chunkPos)) continue;
 
     std::unique_ptr<Chunk> chunk = std::make_unique<Chunk>();
+<<<<<<< HEAD
     generator_.GenerateChunk(*chunk);
+=======
+    generator_.GenerateChunk(glm::ivec3(column.x, y, column.y), *chunk);
+>>>>>>> 677bb53 (endless world)
     chunks.Put(chunkPos, std::move(chunk));
     if (y + 1 < maxY && deadline.Expired()) return false;
   }

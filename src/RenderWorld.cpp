@@ -62,8 +62,8 @@ RenderWorld::RenderWorld(Engine& engine, gm::WorldSession& session, script::LuaS
   chunkRenderer_ = std::make_unique<ChunkRenderer>(
       device, engine.GetTransferContext(), engine.getGraphicsQueue(), memoryAllocator,
       engine.GetRenderPass(), *gameDataBinding_, shadowCtxt_.get(), *shaderCompiler_,
-      session.GetWorld().GetChunks(), session.GetLighting(), session.GetBlocks(),
-      engine.GetFramesCount());
+      session.GetWorld().GetChunks(), session.GetChunkMods(), session.GetStreamer(),
+      session.GetLighting(), session.GetBlocks(), engine.GetFramesCount());
 
   blockPreviewRenderer_ = std::make_unique<gfx::BlockPreviewRenderer>(
       device, engine_->getCommandPool(), engine_->getGraphicsQueue(), engine_->memoryAllocator(),
@@ -134,8 +134,9 @@ RenderWorld::RenderWorld(Engine& engine, gm::WorldSession& session, script::LuaS
   ui_->Push("msgbox");
 }
 
-void RenderWorld::UpdateDirty(VkCommandBuffer cmd, uint32_t frameIndex) {
-  chunkRenderer_->UpdateDirty(cmd, frameIndex);
+void RenderWorld::UpdateDirty(VkCommandBuffer cmd, const core::Camera& camera, uint32_t frameIndex) {
+  chunkRenderer_->UpdateDirty(cmd, frameIndex, camera.GetPos(),
+                              util::Deadline(std::chrono::milliseconds(4)));
 }
 
 void RenderWorld::UpdateParticles(float dt, uint32_t frameIndex) {
@@ -204,7 +205,7 @@ void RenderWorld::UpdateGameData(uint32_t frameIndex, const core::Camera& camera
 
 void RenderWorld::Render(VkCommandBuffer cmd, float dt, uint32_t frameIndex,
                          const core::Camera& camera) {
-    gameDataBinding_->Bind(cmd, frameIndex);
+  gameDataBinding_->Bind(cmd, frameIndex);
 
     { VG_PROF_SCOPE("  chunks.solid+cutout");
         chunkRenderer_->Render(cmd, dt, frameIndex, camera.GetPos(), RenderLayer::Solid);

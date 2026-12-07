@@ -1,5 +1,10 @@
 #include "ChunkMeshBuilder.h"
 
+#include <cstdio>
+#include <optional>
+
+#include "../../../FrameProfiler.h"
+
 namespace gfx {
 
 namespace {
@@ -72,17 +77,15 @@ static uint32_t ChunkCubeIndex(glm::ivec3 offset) {
 }
 
 static std::array<const gm::Chunk*, kChunkCubeVolume> CollectNeighbors(
-    const gm::ChunksMap& chunksMap, const glm::ivec3& pos) {
+    const gm::ChunkStorage& chunks, const glm::ivec3& pos) {
   std::array<const gm::Chunk*, kChunkCubeVolume> neighbors{};
 
   for (int32_t dx = -1; dx <= 1; ++dx) {
     for (int32_t dy = -1; dy <= 1; ++dy) {
       for (int32_t dz = -1; dz <= 1; ++dz) {
-        glm::ivec3 offset(dx, dy, dz);
+        const glm::ivec3 offset(dx, dy, dz);
 
-        const auto& it = chunksMap.find(pos + offset);
-
-        neighbors[ChunkCubeIndex(offset)] = (it == chunksMap.end()) ? nullptr : it->second.get();
+        neighbors[ChunkCubeIndex(offset)] = chunks.GetChunk(pos + offset);
       }
     }
   }
@@ -117,10 +120,10 @@ static const gm::Chunk* ResolveChunk(
   return neighbors[ChunkCubeIndex(chunkOffset)];
 }
 
-static bool IsLightBlocking(const gm::Chunk& self,
+static bool IsLightBlocking(const gm::Chunk& self, const glm::ivec3& chunkPos,
                             const std::array<const gm::Chunk*, kChunkCubeVolume>& neighbors,
                             const gm::BlockManager& blockManager, glm::ivec3 worldPos) {
-  const glm::ivec3 chunkOrigin = self.GetPos() * static_cast<int32_t>(gm::Chunk::kLength);
+  const glm::ivec3 chunkOrigin = chunkPos * static_cast<int32_t>(gm::Chunk::kLength);
 
   glm::ivec3 localPos = worldPos - chunkOrigin;
 
@@ -145,7 +148,7 @@ static bool IsLightBlocking(const gm::Chunk& self,
   return !block->isPassingLight();
 }
 
-glm::vec4 LightSample(const gm::Chunk& self,
+glm::vec4 LightSample(const gm::Chunk& self, const glm::ivec3& chunkPos,
                       const std::array<const gm::Chunk*, kChunkCubeVolume>& neighbors,
                       const gm::BlockManager& blockManager, const gm::Lighting& lighting,
                       glm::ivec3 worldPos, uint32_t face, uint32_t corner) {
@@ -165,9 +168,9 @@ glm::vec4 LightSample(const gm::Chunk& self,
   const glm::vec4 upLight = lighting.GetColor(upPos);
   const glm::vec4 rightLight = lighting.GetColor(rightPos);
 
-  const bool rightBlocked = IsLightBlocking(self, neighbors, blockManager, rightPos);
+  const bool rightBlocked = IsLightBlocking(self, chunkPos, neighbors, blockManager, rightPos);
 
-  const bool upBlocked = IsLightBlocking(self, neighbors, blockManager, upPos);
+  const bool upBlocked = IsLightBlocking(self, chunkPos, neighbors, blockManager, upPos);
 
   if (rightBlocked && upBlocked) {
     return (faceLight + upLight + rightLight) / 3.0f;
@@ -290,16 +293,16 @@ std::optional<Mesh> ChunkMeshBuilder::MakeMeshLayer(VkCommandBuffer cmd, const S
 
   barriers_.emplace_back(barrier);
 
-  device_->GetDispatchTable().vkCmdCopyBuffer(cmd, staging.GetBufferHandle(), vertexBuffer.GetHandle(), 1,
-                                           &vertexRegion);
+  device_->GetDispatchTable().vkCmdCopyBuffer(cmd, staging.GetBufferHandle(),
+                                              vertexBuffer.GetHandle(), 1, &vertexRegion);
 
   VkBufferCopy indexRegion{};
   indexRegion.srcOffset = stream.IndexSrcOffset();
   indexRegion.dstOffset = indexBuffer.GetOffset();
   indexRegion.size = stream.IndexBytes();
 
-  device_->GetDispatchTable().vkCmdCopyBuffer(cmd, staging.GetBufferHandle(), indexBuffer.GetHandle(), 1,
-                                           &indexRegion);
+  device_->GetDispatchTable().vkCmdCopyBuffer(cmd, staging.GetBufferHandle(),
+                                              indexBuffer.GetHandle(), 1, &indexRegion);
 
   return Mesh(*device_, std::move(vertexBuffer), stream.vertexCount(), std::move(indexBuffer),
               stream.indexCount(), VK_INDEX_TYPE_UINT32);
@@ -322,8 +325,8 @@ std::optional<TranslucentMesh> ChunkMeshBuilder::MakeTranslucentMesh(VkCommandBu
   vertexRegion.dstOffset = vertexBuffer.GetOffset();
   vertexRegion.size = stream.VertexBytes();
 
-  device_->GetDispatchTable().vkCmdCopyBuffer(cmd, staging.GetBufferHandle(), vertexBuffer.GetHandle(), 1,
-                                           &vertexRegion);
+  device_->GetDispatchTable().vkCmdCopyBuffer(cmd, staging.GetBufferHandle(),
+                                              vertexBuffer.GetHandle(), 1, &vertexRegion);
   VkBufferMemoryBarrier barrier = {VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER};
   barrier.buffer = vertexBuffer.GetHandle();
   barrier.offset = vertexBuffer.GetOffset();
@@ -341,13 +344,13 @@ std::optional<TranslucentMesh> ChunkMeshBuilder::MakeTranslucentMesh(VkCommandBu
                          staging.GetTranslucentQuads());
 }
 
-bool ChunkMeshBuilder::BuildChunk(VkCommandBuffer cmd, StagingInfo& staging,
-                                  const gm::ChunksMap& chunksMap, const gm::Chunk& chunk) {
-  using clock = std::chrono::steady_clock;
+bool ChunkMeshBuilder::BuildChunk(StagingInfo& staging, const gm::ChunkStorage& chunks,
+                                  const glm::ivec3& chunkPos, const gm::Chunk& chunk) {
+  VG_PROF_SCOPE("mesh.BuildChunk");
 
-  const auto t0 = clock::now();
+  const glm::ivec3 chunkOrigin = chunkPos * static_cast<int>(gm::Chunk::kLength);
 
-  auto neighbors = CollectNeighbors(chunksMap, chunk.GetPos());
+  auto neighbors = CollectNeighbors(chunks, chunkPos);
 
   for (uint32_t face = 0; face < 6; face++) {
     for (uint32_t x = 0; x < gm::Chunk::kLength; x++) {
@@ -381,25 +384,17 @@ bool ChunkMeshBuilder::BuildChunk(VkCommandBuffer cmd, StagingInfo& staging,
           if (!block || block->isIgnoreLighting()) {
             cornerColors.fill(glm::vec4(1.0f));
           } else {
-            const glm::ivec3 worldPos =
-                localPos + chunk.GetPos() * static_cast<int>(gm::Chunk::kLength);
+            const glm::ivec3 worldPos = localPos + chunkOrigin;
 
             for (uint32_t corner = 0; corner < 4u; ++corner) {
-              cornerColors[corner] =
-                  LightSample(chunk, neighbors, *blockManager_, *lighting_, worldPos, face, corner);
+              cornerColors[corner] = LightSample(chunk, chunkPos, neighbors, *blockManager_,
+                                                 *lighting_, worldPos, face, corner);
             }
           }
 
-          glm::vec3 worldOffset = glm::vec3(localPos) + glm::vec3(0.5f) +
-                                  glm::vec3(chunk.GetPos()) * static_cast<float>(gm::Chunk::kLength);
+          glm::vec3 worldOffset = glm::vec3(localPos) + glm::vec3(0.5f) + glm::vec3(chunkOrigin);
 
           if (!AddFace(staging, face, worldOffset, blockSurfaceId, cornerColors, renderLayer)) {
-            const auto t1 = clock::now();
-
-            const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-            printf("BuildChunk (failed): %.3f ms\n", ms);
-
             return false;
           }
         }
@@ -407,62 +402,86 @@ bool ChunkMeshBuilder::BuildChunk(VkCommandBuffer cmd, StagingInfo& staging,
     }
   }
 
-  const auto t1 = clock::now();
-
-  const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-  printf("BuildChunk: %.3f ms\n", ms);
-
   return true;
 }
 
+namespace {
+
+void RetireMesh(ChunkMeshStorage& meshes, const glm::ivec3& pos,
+                std::vector<std::unique_ptr<ChunkMeshSet>>& retired) {
+  std::optional<std::unique_ptr<ChunkMeshSet>> old = meshes.Take(pos);
+  if (old.has_value() && *old) {
+    retired.push_back(std::move(*old));
+  }
+}
+
+}  // namespace
+
 void ChunkMeshBuilder::BuildMeshes(VkCommandBuffer cmd, uint32_t currentFrame,
-                                   gm::DirtyChunkSet& dirtyChunks, const gm::ChunksMap& chunksMap,
-                                   ChunkMeshes& meshes) {
+                                   std::span<const glm::ivec3> chunkPositions,
+                                   const gm::ChunkStorage& chunks, ChunkMeshStorage& meshes,
+                                   const util::Deadline& deadline, BuildResult& result) {
   StagingInfo& staging = stagingInfos_[currentFrame];
 
   staging.Reset();
 
   barriers_.clear();
 
-  auto it = dirtyChunks.begin();
+  bool anyBuilt = false;
 
-  while (it != dirtyChunks.end()) {
-    const glm::ivec3& pos = *it;
+  for (const glm::ivec3& pos : chunkPositions) {
+    const gm::Chunk* chunk = chunks.GetChunk(pos);
 
-    auto chunkIt = chunksMap.find(pos);
-
-    if (chunkIt == chunksMap.end() || chunkIt->second->IsEmpty()) {
-      it = dirtyChunks.erase(it);
+    if (chunk == nullptr || chunk->IsEmpty()) {
+      RetireMesh(meshes, pos, result.retired);
+      result.built.push_back(pos);
       continue;
     }
 
-    const gm::Chunk& chunk = *chunkIt->second;
-
-    if (!BuildChunk(cmd, staging, chunksMap, chunk)) {
+    if (!BuildChunk(staging, chunks, pos, *chunk)) {
+      if (!anyBuilt) {
+        printf("ChunkMeshBuilder: chunk (%d, %d, %d) does not fit staging, skipped\n", pos.x, pos.y,
+               pos.z);
+        result.built.push_back(pos);
+      }
       break;
     }
 
+    std::unique_ptr<ChunkMeshSet> set = std::make_unique<ChunkMeshSet>();
+
     if (auto mesh = MakeMeshLayer(cmd, staging, RenderLayer::Solid)) {
-      meshes.solid.emplace(pos, std::move(*mesh));
+      set->solid.emplace(std::move(*mesh));
     }
 
     if (auto mesh = MakeMeshLayer(cmd, staging, RenderLayer::Cutout)) {
-      meshes.cutout.emplace(pos, std::move(*mesh));
+      set->cutout.emplace(std::move(*mesh));
     }
 
     if (auto mesh = MakeTranslucentMesh(cmd, staging)) {
-      meshes.translucent.emplace(pos, std::move(*mesh));
+      set->translucent.emplace(std::move(*mesh));
     }
 
     staging.CommitChunk();
 
-    it = dirtyChunks.erase(it);
+    RetireMesh(meshes, pos, result.retired);
+
+    if (set->solid || set->cutout || set->translucent) {
+      const bool stored = meshes.Set(pos, std::move(set));
+      assert(stored && "ChunkMeshStorage window must match ChunkStorage window");
+      static_cast<void>(stored);
+    }
+
+    result.built.push_back(pos);
+    anyBuilt = true;
+
+    if (deadline.Expired()) break;
   }
 
-  device_->GetDispatchTable().vkCmdPipelineBarrier(
-      cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr,
-      static_cast<uint32_t>(barriers_.size()), barriers_.data(), 0, nullptr);
+  if (!barriers_.empty()) {
+    device_->GetDispatchTable().vkCmdPipelineBarrier(
+        cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr,
+        static_cast<uint32_t>(barriers_.size()), barriers_.data(), 0, nullptr);
+  }
 }
 
 }  // namespace gfx

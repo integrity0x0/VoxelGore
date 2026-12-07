@@ -2,12 +2,12 @@
 
 #include "ParticleEmitter.h"
 #include "../../../game/voxel/BlockManager.h"
-#include "../../../game/voxel/ChunkManager.h"
+#include "../../../game/voxel/ChunkStorage.h"
 
 namespace gfx {
 class PhysicalParticleEmitter : public ParticleEmitter {
  public:
-  PhysicalParticleEmitter(const gm::ChunkManager& chunkManager,
+  PhysicalParticleEmitter(const gm::ChunkStorage& chunkStorage,
                           const gm::BlockManager& blockManager);
 
  protected:
@@ -15,7 +15,7 @@ class PhysicalParticleEmitter : public ParticleEmitter {
   void ResolveCollision(Particle& p, float dt);
   void UpdateParticles(float dt) override;
  protected:
-  const gm::ChunkManager* chunkManager_;
+  const gm::ChunkStorage* chunkStorage_;
   const gm::BlockManager* blockManager_;
 };
 }  // namespace gfx

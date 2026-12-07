@@ -3,7 +3,7 @@
 #include <glm/glm.hpp>
 
 #include "../../../game/voxel/BlockManager.h"
-#include "../../../game/voxel/ChunkManager.h"
+#include "../../../game/voxel/ChunkStorage.h"
 #include "../block/BlockRenderData.h"
 #include "PhysicalParticleEmitter.h"
 
@@ -11,8 +11,8 @@ namespace gfx {
 
 class BlockDebrisEmitter final : public PhysicalParticleEmitter {
  public:
-  BlockDebrisEmitter(BlockRenderData& renderData, const gm::ChunkManager& chunkManager, 
-					 const gm::BlockManager& blockManager);
+  BlockDebrisEmitter(BlockRenderData& renderData, const gm::ChunkStorage& chunkStorage,
+                     const gm::BlockManager& blockManager);
 
   void Spawn(uint32_t blockId, const glm::vec3& position);
 

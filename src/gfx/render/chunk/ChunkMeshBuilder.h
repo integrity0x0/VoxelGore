@@ -4,12 +4,16 @@
 
 #include <array>
 #include <cassert>
+#include <memory>
+#include <span>
 #include <vector>
 
-#include "../block/BlockRenderData.h"
-#include "../RenderLayers.h"
-#include "ChunkMeshes.h"
 #include "../../../game/lighting/Lighting.h"
+#include "../../../game/voxel/ChunkStorage.h"
+#include "../../../util/Deadline.h"
+#include "../RenderLayers.h"
+#include "../block/BlockRenderData.h"
+#include "ChunkMeshStorage.h"
 
 namespace gfx {
 class ChunkMeshBuilder {
@@ -22,11 +26,18 @@ class ChunkMeshBuilder {
     uint32_t blockSurfaceId;
   };
 
-  ChunkMeshBuilder(const vkcore::Device& device, const gm::Lighting& lighting, const gm::BlockManager& blockManager,
-                   BlockRenderData& blockRenderData, uint32_t framesCount);
+  ChunkMeshBuilder(const vkcore::Device& device, const gm::Lighting& lighting,
+                   const gm::BlockManager& blockManager, BlockRenderData& blockRenderData,
+                   uint32_t framesCount);
 
-  void BuildMeshes(VkCommandBuffer cmd, uint32_t currentFrame, gm::DirtyChunkSet& dirtyChunks,
-                   const gm::ChunksMap& chunksMap, ChunkMeshes& meshes);
+  struct BuildResult {
+    std::vector<glm::ivec3> built;
+    std::vector<std::unique_ptr<ChunkMeshSet>> retired;
+  };
+
+  void BuildMeshes(VkCommandBuffer cmd, uint32_t currentFrame,
+                   std::span<const glm::ivec3> chunkPositions, const gm::ChunkStorage& chunks,
+                   ChunkMeshStorage& meshes, const util::Deadline& deadline, BuildResult& result);
 
   static constexpr size_t kBakedLength = gm::Chunk::kLength + 2ull;
   static constexpr size_t kBakedVolume = kBakedLength * kBakedLength * kBakedLength;
@@ -36,7 +47,6 @@ class ChunkMeshBuilder {
    public:
     static constexpr uint32_t kVerticesPerQuad = 4u;
     static constexpr uint32_t kIndicesPerQuad = 6u;
-
 
     MeshStream() = default;
 
@@ -192,7 +202,7 @@ class ChunkMeshBuilder {
     vkcore::BufferSlice buffer_;
   };
 
-  bool BuildChunk(VkCommandBuffer cmd, StagingInfo& staging, const gm::ChunksMap& chunksMap,
+  bool BuildChunk(StagingInfo& staging, const gm::ChunkStorage& chunks, const glm::ivec3& chunkPos,
                   const gm::Chunk& chunk);
 
   bool AddFace(StagingInfo& staging, uint32_t face, const glm::vec3& worldOffset,
@@ -208,13 +218,12 @@ class ChunkMeshBuilder {
   const gm::Lighting* lighting_;
   const gm::BlockManager* blockManager_;
   BlockRenderData* blockRenderData_;
-  
+
   vkcore::MemoryAllocator memoryAllocator_;
   vkcore::BufferAllocator bufferAllocator_;
 
   std::vector<StagingInfo> stagingInfos_;
   std::vector<VkBufferMemoryBarrier> barriers_;
   uint32_t framesCount_;
-
 };
 }  // namespace gfx

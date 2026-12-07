@@ -8,25 +8,55 @@
 
 namespace gfx {
 
+namespace {
+
+class NearerToCamera {
+ public:
+  explicit NearerToCamera(const glm::vec3& cameraChunk) : cameraChunk_(cameraChunk) {}
+
+  bool operator()(const glm::ivec3& a, const glm::ivec3& b) const {
+    return Distance2(a) < Distance2(b);
+  }
+
+ private:
+  float Distance2(const glm::ivec3& chunkPos) const {
+    return glm::distance2(glm::vec3(chunkPos) + 0.5f, cameraChunk_);
+  }
+
+  glm::vec3 cameraChunk_;
+};
+
+struct TranslucentItem {
+  TranslucentMesh* mesh;
+  float dist2;
+};
+
+bool FartherFirst(const TranslucentItem& a, const TranslucentItem& b) { return a.dist2 > b.dist2; }
+
+}  // namespace
+
 ChunkRenderer::ChunkRenderer(const vkcore::Device& device, vkcore::TransferContext& transferCtxt,
                              const vkcore::DeviceQueue& graphicsQueue,
-                             vkcore::MemoryAllocator& memoryAllocator, const vkcore::RenderPass& renderPass,
+                             vkcore::MemoryAllocator& memoryAllocator,
+                             const vkcore::RenderPass& renderPass,
                              const GameDataBinding& gameDataBinding,
-                             const ShadowContext* shadowCtxt,
-                             const ShaderCompiler& shaderCompiler,
-                             gm::ChunkManager& chunkManager,
-                             const gm::Lighting& lighting,
+                             const ShadowContext* shadowCtxt, const ShaderCompiler& shaderCompiler,
+                             const gm::ChunkStorage& chunks, gm::ChunkModifications& modifications,
+                             const gm::WorldStreamer& streamer, const gm::Lighting& lighting,
                              const gm::BlockManager& blockManager, uint32_t framesCount)
     : device_(device),
       transferCtxt_(&transferCtxt),
       graphicsQueue_(&graphicsQueue),
-      chunkManager_(&chunkManager),
+      shadowCtxt_(shadowCtxt),
       blockRenderData_(std::make_unique<BlockRenderData>(blockManager, device, transferCtxt,
                                                          memoryAllocator, framesCount)),
+      chunks_(&chunks),
+      modifications_(&modifications),
+      streamer_(&streamer),
       meshBuilder_(device, lighting, blockManager, *blockRenderData_, framesCount),
-      framesInFlightCount_(framesCount),
-      shadowCtxt_(shadowCtxt) {
-
+      meshes_(chunks.GetSize(), chunks.GetMin()),
+      meshGraveyard_(framesCount),
+      framesInFlightCount_(framesCount) {
   if (shadowCtxt) {
     pipelines_ = std::make_unique<ChunkRenderPipelines>(
         device_, renderPass.GetHandle(), gameDataBinding, &shadowCtxt->GetDescriptorSetLayout(),
@@ -39,47 +69,75 @@ ChunkRenderer::ChunkRenderer(const vkcore::Device& device, vkcore::TransferConte
         device_, renderPass.GetHandle(), gameDataBinding, nullptr,
         blockRenderData_->GetDescriptorSetLayout(), shaderCompiler);
   }
-  
 }
 
 ChunkRenderer::~ChunkRenderer() = default;
 
-void ChunkRenderer::BuildAll(VkCommandBuffer cmd, uint32_t currentFrameInFlight) {
-  gm::DirtyChunkSet seedDirty;
-  for (const auto& [chunkPos, chunkPtr] : chunkManager_->getChunks()) {
-    seedDirty.insert(chunkPos);
+void ChunkRenderer::UpdateDirty(VkCommandBuffer cmd, uint32_t currentFrameInFlight,
+                                const glm::vec3& cameraPos, const util::Deadline& deadline) {
+  meshGraveyard_[currentFrameInFlight].clear();
+
+  if (meshes_.GetMin() != chunks_->GetMin()) {
+    ChunkMeshStorage::Delta delta = meshes_.MoveTo(chunks_->GetMin());
+    for (auto& [pos, set] : delta.evicted) {
+      if (set) meshGraveyard_[currentFrameInFlight].push_back(std::move(set));
+    }
   }
 
-  meshBuilder_.BuildMeshes(cmd, currentFrameInFlight, seedDirty, chunkManager_->getChunks(),
-                           meshes_);
-}
-
-void ChunkRenderer::UpdateDirty(VkCommandBuffer cmd, uint32_t currentFrameInFlight) {
-  auto& dirty = chunkManager_->getDirtyChunks();
-  if (dirty.empty()) return;
-
-  for (const glm::ivec3& pos : dirty) {
-    meshes_.solid.erase(pos);
-    meshes_.cutout.erase(pos);
-    meshes_.translucent.erase(pos);
+  todo_.clear();
+  stale_.clear();
+  for (const glm::ivec3& pos : modifications_->GetDirty()) {
+    if (!chunks_->IsLoaded(pos)) {
+      stale_.push_back(pos);
+    } else if (streamer_->IsMeshable(pos)) {
+      todo_.push_back(pos);
+    }
   }
 
-  graphicsQueue_->WaitIdle();
-  meshBuilder_.BuildMeshes(cmd, currentFrameInFlight, dirty, chunkManager_->getChunks(), meshes_);
+  for (const glm::ivec3& pos : stale_) {
+    modifications_->Erase(pos);
+  }
+
+  if (todo_.empty())
+    return;
+
+  const glm::vec3 cameraChunk = cameraPos / static_cast<float>(gm::Chunk::kLength);
+  std::sort(todo_.begin(), todo_.end(), NearerToCamera(cameraChunk));
+
+  ChunkMeshBuilder::BuildResult result;
+  meshBuilder_.BuildMeshes(cmd, currentFrameInFlight, todo_, *chunks_, meshes_, deadline, result);
+
+  for (const glm::ivec3& pos : result.built) {
+    modifications_->Erase(pos);
+  }
+
+  for (std::unique_ptr<ChunkMeshSet>& set : result.retired) {
+    meshGraveyard_[currentFrameInFlight].push_back(std::move(set));
+  }
 }
 
 void ChunkRenderer::RenderShadow(VkCommandBuffer cmd, uint32_t currentFrame) {
   const vkcore::DescriptorSet& set = blockRenderData_->GetDescriptorSet(currentFrame);
   set.Bind(cmd, GetPipelineLayout().GetHandle(), kBlockRenderDataSetIndex);
 
-  for (ShadowLayer layer : {ShadowLayer::Solid, ShadowLayer::Cutout}) {
-    shadowPipelines_->Bind(cmd, layer);
-    auto& bucket = (layer == ShadowLayer::Solid) ? meshes_.solid : meshes_.cutout;
-    for (auto& [pos, mesh] : bucket) {
-      if (chunkManager_->isDirty(pos)) continue;
-      mesh.Bind(cmd);
-      mesh.Draw(cmd);
-    }
+  const util::IBox box = meshes_.GetWindow().MakeBox();
+
+  shadowPipelines_->Bind(cmd, ShadowLayer::Solid);
+  for (const glm::ivec3& pos : box) {
+    const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
+    if (!meshSet || !meshSet->solid) continue;
+
+    meshSet->solid->Bind(cmd);
+    meshSet->solid->Draw(cmd);
+  }
+
+  shadowPipelines_->Bind(cmd, ShadowLayer::Cutout);
+  for (const glm::ivec3& pos : box) {
+    const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
+    if (!meshSet || !meshSet->cutout) continue;
+
+    meshSet->cutout->Bind(cmd);
+    meshSet->cutout->Draw(cmd);
   }
 }
 
@@ -93,17 +151,19 @@ void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
   if (shadowCtxt_) {
     shadowCtxt_->GetDescriptorSet().Bind(cmd, GetPipelineLayout().GetHandle(), 2);
   }
+
+  util::IBox box = meshes_.GetWindow().MakeBox();
+
   switch (renderLayer) {
     case RenderLayer::Solid: {
       pipelines_->Bind(cmd, RenderLayer::Solid);
 
-      for (auto& [pos, mesh] : meshes_.solid) {
-        if (chunkManager_->isDirty(pos)) {
-          continue;
-        }
+      for (const glm::ivec3& pos : box) {
+        const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
+        if (!meshSet || !meshSet->solid) continue;
 
-        mesh.Bind(cmd);
-        mesh.Draw(cmd);
+        meshSet->solid->Bind(cmd);
+        meshSet->solid->Draw(cmd);
       }
 
       break;
@@ -112,48 +172,34 @@ void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
     case RenderLayer::Cutout: {
       pipelines_->Bind(cmd, RenderLayer::Cutout);
 
-      for (auto& [pos, mesh] : meshes_.cutout) {
-        if (chunkManager_->isDirty(pos)) {
-          continue;
-        }
+      for (const glm::ivec3& pos : box) {
+        const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
+        if (!meshSet || !meshSet->cutout) continue;
 
-        mesh.Bind(cmd);
-        mesh.Draw(cmd);
+        meshSet->cutout->Bind(cmd);
+        meshSet->cutout->Draw(cmd);
       }
 
       break;
     }
 
     case RenderLayer::Translucent: {
-      struct Item {
-        glm::ivec3 pos;
-        TranslucentMesh* mesh;
-        float dist2;
-      };
+      std::vector<TranslucentItem> items;
 
-      std::vector<Item> items;
-      items.reserve(meshes_.translucent.size());
-
-      for (auto& [pos, mesh] : meshes_.translucent) {
-        if (chunkManager_->isDirty(pos)) {
-          continue;
-        }
+      for (const glm::ivec3& pos : box) {
+        const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
+        if (!meshSet || !meshSet->translucent) continue;
 
         const glm::vec3 center = (glm::vec3(pos) + 0.5f) * static_cast<float>(gm::Chunk::kLength);
 
-        items.push_back({
-            pos,
-            &mesh,
-            glm::distance2(cameraPos, center),
-        });
+        items.push_back({&*meshSet->translucent, glm::distance2(cameraPos, center)});
       }
 
-      std::sort(items.begin(), items.end(),
-                [](const Item& a, const Item& b) { return a.dist2 > b.dist2; });
+      std::sort(items.begin(), items.end(), FartherFirst);
 
       pipelines_->Bind(cmd, RenderLayer::Translucent);
 
-      for (Item& item : items) {
+      for (TranslucentItem& item : items) {
         item.mesh->Sort(currentFrame, cameraPos);
         item.mesh->Draw(cmd, currentFrame);
       }

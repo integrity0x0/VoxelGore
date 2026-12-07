@@ -22,7 +22,7 @@ class ExplosionEmitter final : public ParticleEmitter {
   static constexpr float kParticleLife = 0.4f;
   static constexpr float kEmitInterval = 0.05f;
 
-  static constexpr int kParticlesPerBurst = 1;
+  static constexpr size_t kParticlesPerBurst = 1;
 
   static constexpr float kSpread = 2.0f;
 
@@ -39,8 +39,8 @@ class ExplosionEmitter final : public ParticleEmitter {
 
   std::vector<ActiveEmitter> emitters_;
 
-  void emitBurst(const ActiveEmitter& em);
-  const SpriteSheet& pickVariant() const;
+  void EmitBurst(const ActiveEmitter& em);
+  const SpriteSheet& PickVariant() const;
 };
 
 }  // namespace gfx

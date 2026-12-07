@@ -42,10 +42,10 @@ glm::vec3 RandomConeDirection(const glm::vec3& normal, float minAngle, float max
 }  // namespace
 
 BloodEmitter::BloodEmitter(const Atlas& atlas, const gm::BlockManager& blockManager,
-                           const gm::ChunkManager& chunkManager)
-    : PhysicalParticleEmitter(chunkManager, blockManager),
+                           const gm::ChunkStorage& chunkStorage)
+    : PhysicalParticleEmitter(chunkStorage, blockManager),
       blockManager_(&blockManager),
-      chunkManager_(&chunkManager) {
+      chunkStorage_(&chunkStorage) {
   const AtlasRegion* reg = atlas.Find("blank");
 
   if (!reg) {

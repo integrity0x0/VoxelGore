@@ -231,7 +231,6 @@ float CollisionResolver::SampleFrictionAtFeet(const Hitbox& hitbox) {
   bool foundSurface = false;
 
   for (const glm::vec3& point : feet) {
-    // floor, а не усечение к нулю: в бесконечном мире координаты бывают отрицательными.
     const std::optional<Voxel> voxel = chunks_->GetVoxel(glm::ivec3(glm::floor(point)));
     if (!voxel.has_value() || voxel->id == 0) {
       continue;

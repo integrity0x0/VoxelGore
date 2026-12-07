@@ -12,11 +12,11 @@ void UiGrid::ApplyStyle(const UiStyle& style) {
   ArrangeChildren();
 }
 
-glm::vec2 UiGrid::ResolveSize(const UiRect& parent) const {
+glm::vec2 UiGrid::ResolveSize(const UiRect& parent, float uiScale) const {
   size_t rows = (children_.size() + columns_ - 1) / columns_;
 
-  return glm::vec2(cell_.x * columns_, cell_.y * rows) + inset_ * 2.0f +
-         glm::vec2((columns_ - 1) * gap_.x, (rows - 1) * gap_.y);
+  return (glm::vec2(cell_.x * columns_, cell_.y * rows) + inset_ * 2.0f +
+         glm::vec2((columns_ - 1) * gap_.x, (rows - 1) * gap_.y)) * uiScale;
 }
 
 void UiGrid::ArrangeChildren() {
