@@ -7,6 +7,7 @@
 
 #include "../../util/RingGrid.h"
 #include "LightChunkSet.h"
+#include "../voxel/ChunkModifications.h"
 
 namespace gm {
 
@@ -15,8 +16,8 @@ class LightChunkStorage {
   using Grid = util::RingGrid<LightChunkSet>;
   using Delta = Grid::Delta;
 
-  explicit LightChunkStorage(const glm::uvec3& size, const glm::ivec3& minChunk = {})
-      : grid_(size, minChunk) {}
+  explicit LightChunkStorage(const glm::uvec3& size, const glm::ivec3& minChunk, ChunkModifications& modifications)
+      : modifications_(modifications), grid_(size, minChunk) {}
 
   [[nodiscard]] uint8_t GetLight(const glm::ivec3& voxelPos, uint8_t channel) const;
 
@@ -64,6 +65,7 @@ class LightChunkStorage {
   }
 
  private:
+  std::reference_wrapper<ChunkModifications> modifications_;
   Grid grid_;
 };
 

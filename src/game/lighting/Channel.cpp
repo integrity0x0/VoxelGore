@@ -1,11 +1,13 @@
+#include "Channel.h"
+
 #include <array>
 #include <optional>
-
-#include "Channel.h"
 
 namespace gm {
 
 namespace {
+
+constexpr uint32_t kCheckMask = 255;
 
 constexpr auto kNeighbourOffsets = std::to_array<glm::ivec3>({
     {1, 0, 0},
@@ -40,13 +42,17 @@ void Channel::Remove(const glm::ivec3& pos) {
   removeQueue_.push(Node{pos, level});
 }
 
-void Channel::Update() {
-  ProcessRemoveQueue();
-  ProcessSpreadQueue();
+bool Channel::Update(const util::Deadline& deadline) {
+  if (!ProcessRemoveQueue(deadline)) return false;
+  return ProcessSpreadQueue(deadline);
 }
 
-void Channel::ProcessRemoveQueue() {
+bool Channel::ProcessRemoveQueue(const util::Deadline& deadline) {
+  uint32_t processed = 0;
+
   while (!removeQueue_.empty()) {
+    if ((++processed & kCheckMask) == 0 && deadline.Expired()) return false;
+
     const Node front = removeQueue_.front();
     removeQueue_.pop();
 
@@ -73,10 +79,16 @@ void Channel::ProcessRemoveQueue() {
       }
     }
   }
+
+  return true;
 }
 
-void Channel::ProcessSpreadQueue() {
+bool Channel::ProcessSpreadQueue(const util::Deadline& deadline) {
+  uint32_t processed = 0;
+
   while (!spreadQueue_.empty()) {
+    if ((++processed & kCheckMask) == 0 && deadline.Expired()) return false;
+
     const Node front = spreadQueue_.front();
     spreadQueue_.pop();
 
@@ -96,6 +108,8 @@ void Channel::ProcessSpreadQueue() {
       }
     }
   }
+
+  return true;
 }
 
 }  // namespace gm

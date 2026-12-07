@@ -19,7 +19,7 @@ WorldSession::WorldSession(uint32_t width, uint32_t height, uint32_t depth,
 
   worldGenerator_ = std::make_unique<ChunkGenerator>(*blockManager_);
 
-  for (auto& it : world_->GetChunks().getChunks()) {
+  for (auto& it : world_->GetChunks()) {
     worldGenerator_->GenerateChunk(*it.second.get());
   }
 

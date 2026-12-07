@@ -11,6 +11,7 @@ namespace gm {
 namespace {
 
 constexpr uint8_t kSunLight = 15;
+constexpr int kChunkLength = static_cast<int>(Chunk::kLength);
 
 constexpr size_t kFirstColorChannel = kSunId + 1;
 
@@ -27,31 +28,57 @@ static int32_t WindowMinY(const ChunkStorage& chunks) {
   return chunks.GetMin().y * static_cast<int32_t>(Chunk::kLength);
 }
 
-}
+}  // namespace
 
 void Lighting::LightUp() {
-  constexpr int kLength = static_cast<int>(Chunk::kLength);
+  const ChunkStorage& chunks = chunks_;
+  const glm::ivec2 minXZ = glm::ivec2(chunks.GetMin().x, chunks.GetMin().z) * kChunkLength;
+  const glm::ivec2 sizeXZ = glm::ivec2(chunks.GetSize().x, chunks.GetSize().z) * kChunkLength;
 
-  const glm::ivec3 minPos = glm::ivec3(chunks_.get().GetMin()) * kLength;
-  const glm::ivec3 maxPos = minPos + glm::ivec3(chunks_.get().GetSize()) * kLength;
+  SeedColumns(minXZ, minXZ + sizeXZ);
+  static_cast<void>(Update(util::Deadline::Infinite()));
+}
 
-  for (int x = minPos.x; x < maxPos.x; ++x) {
-    for (int z = minPos.z; z < maxPos.z; ++z) {
+void Lighting::LightUpColumn(const glm::ivec2& column) {
+  SeedColumns(column * kChunkLength, (column + glm::ivec2(1)) * kChunkLength);
+}
+
+bool Lighting::Update(const util::Deadline& deadline) {
+  for (Channel& channel : channels_) {
+    if (!channel.Update(deadline)) return false;
+  }
+  return true;
+}
+
+bool Lighting::IsIdle() const {
+  for (const Channel& channel : channels_) {
+    if (!channel.IsIdle()) return false;
+  }
+  return true;
+}
+
+void Lighting::SeedColumns(glm::ivec2 minXZ, glm::ivec2 maxXZ) {
+  const ChunkStorage& chunks = chunks_;
+  int32_t minY = WindowMinY(chunks);
+  int32_t maxY = minY + static_cast<int>(chunks.GetSize().y) * kChunkLength;
+
+  for (int32_t x = minXZ.x; x < maxXZ.x; ++x) {
+    for (int32_t z = minXZ.y; z < maxXZ.y; ++z) {
       bool sunBlocked = false;
 
-      for (int y = maxPos.y - 1; y >= minPos.y; --y) {
-        const glm::ivec3 pos{x, y, z};
+      for (int32_t y = maxY - 1; y >= minY; --y) {
+        glm::ivec3 pos(x, y, z);
 
-        const std::optional<Voxel> voxel = chunks_.get().GetVoxel(pos);
+        std::optional<Voxel> voxel = chunks.GetVoxel(pos);
         if (!voxel.has_value()) break;
 
         const BlockLightInfo& info = table_.Get(voxel->id);
 
-        if (info.Emits()) {
+        if (info.Emits() && channels_[info.channel].GetLight(pos) < info.level) {
           channels_[info.channel].Spread(pos, info.level);
         }
 
-        if (!sunBlocked && info.passesLight) {
+        if (!sunBlocked && info.passesLight && sun().GetLight(pos) < kSunLight) {
           sun().Spread(pos, kSunLight);
         }
 
@@ -60,10 +87,6 @@ void Lighting::LightUp() {
         }
       }
     }
-  }
-
-  for (Channel& channel : channels_) {
-    channel.Update();
   }
 }
 
@@ -84,22 +107,22 @@ void Lighting::OnVoxelSet(const glm::ivec3& pos, const Voxel& voxel) {
     sun().Remove(pos);
 
     for (int y = pos.y - 1; y >= minY; --y) {
-      const glm::ivec3 currentPos{pos.x, y, pos.z};
+      glm::ivec3 currentPos{pos.x, y, pos.z};
 
-      const std::optional<Voxel> currentVoxel = chunks_.get().GetVoxel(currentPos);
+      std::optional<Voxel> currentVoxel = chunks_.get().GetVoxel(currentPos);
       if (!currentVoxel.has_value()) break;
       if (!table_.Get(currentVoxel->id).passesLight) break;
 
       sun().Remove(currentPos);
     }
   } else {
-    const glm::ivec3 abovePos = pos + glm::ivec3(0, 1, 0);
+    glm::ivec3 abovePos = pos + glm::ivec3(0, 1, 0);
 
     if (sun().GetLight(abovePos) == kSunLight) {
       for (int y = pos.y; y >= minY; --y) {
-        const glm::ivec3 currentPos{pos.x, y, pos.z};
+        glm::ivec3 currentPos{pos.x, y, pos.z};
 
-        const std::optional<Voxel> currentVoxel = chunks_.get().GetVoxel(currentPos);
+        std::optional<Voxel> currentVoxel = chunks_.get().GetVoxel(currentPos);
         if (!currentVoxel.has_value()) break;
         if (!table_.Get(currentVoxel->id).passesLight) break;
 
@@ -135,21 +158,21 @@ glm::vec4 Lighting::GetColor(const glm::ivec3& pos) const {
     return glm::vec4(0.0f);
   }
 
-  const glm::ivec3 localPos = glm::ivec3(LightChunkStorage::VoxelToLocal(pos));
+  glm::ivec3 localPos = glm::ivec3(LightChunkStorage::VoxelToLocal(pos));
   const auto& lights = set->chunks;
 
-  const float sun = (kSunId < lights.size() && lights[kSunId])
-                        ? static_cast<float>(lights[kSunId]->Get(localPos)) / 15.0f
-                        : 0.0f;
+  float sun = (kSunId < lights.size() && lights[kSunId])
+                  ? static_cast<float>(lights[kSunId]->Get(localPos)) / 15.0f
+                  : 0.0f;
 
   glm::vec3 color(0.0f);
 
-  const size_t count = std::min(lights.size(), registry_.GetSize());
+  size_t count = std::min(lights.size(), registry_.GetSize());
   for (size_t id = kFirstColorChannel; id < count; ++id) {
     if (!lights[id]) continue;
 
-    const float strength = static_cast<float>(lights[id]->Get(localPos)) / 15.0f;
-    const glm::vec3 channelColor = registry_.Get(static_cast<ChannelId>(id)).color * strength;
+    float strength = static_cast<float>(lights[id]->Get(localPos)) / 15.0f;
+    glm::vec3 channelColor = registry_.Get(static_cast<ChannelId>(id)).color * strength;
 
     color = glm::max(color, channelColor);
   }

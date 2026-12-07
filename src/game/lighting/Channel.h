@@ -4,6 +4,7 @@
 #include <glm/glm.hpp>
 #include <queue>
 
+#include "../../util/Deadline.h"
 #include "../voxel/ChunkStorage.h"
 #include "BlockLightTable.h"
 #include "ChannelDefinition.h"
@@ -23,7 +24,11 @@ class Channel {
 
   void Remove(const glm::ivec3& pos);
 
-  void Update();
+  bool Update(const util::Deadline& deadline);
+
+  void Update() { static_cast<void>(Update(util::Deadline::Infinite())); }
+
+  [[nodiscard]] bool IsIdle() const { return removeQueue_.empty() && spreadQueue_.empty(); }
 
   [[nodiscard]] uint8_t GetLight(const glm::ivec3& pos) const { return light_->GetLight(pos, id_); }
 
@@ -35,9 +40,9 @@ class Channel {
     uint8_t level;
   };
 
-  void ProcessRemoveQueue();
+  bool ProcessRemoveQueue(const util::Deadline& deadline);
 
-  void ProcessSpreadQueue();
+  bool ProcessSpreadQueue(const util::Deadline& deadline);
 
   ChannelId id_;
   uint8_t decay_;

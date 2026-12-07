@@ -3,6 +3,7 @@
 #include <utility>
 
 namespace gm {
+
 uint8_t LightChunkStorage::GetLight(const glm::ivec3& voxelPos, uint8_t channel) const {
   const LightChunkSet* chunk = grid_.TryGet(VoxelToChunk(voxelPos));
   if (chunk == nullptr) return 0;
@@ -14,7 +15,10 @@ bool LightChunkStorage::SetLight(const glm::ivec3& voxelPos, uint8_t channel, ui
   LightChunkSet* chunk = grid_.TryGet(VoxelToChunk(voxelPos));
   if (chunk == nullptr) return false;
 
-  chunk->SetLight(VoxelToLocal(voxelPos), channel, level);
+  if (!chunk->SetLight(VoxelToLocal(voxelPos), channel, level)) {
+    return false;
+  }
+  modifications_.get().MarkAround(voxelPos);
   return true;
 }
 
