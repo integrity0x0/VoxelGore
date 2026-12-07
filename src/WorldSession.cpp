@@ -19,13 +19,7 @@ WorldSession::WorldSession(uint32_t width, uint32_t height, uint32_t depth,
 
   chunkMods_ = std::make_unique<ChunkModifications>();
 
-<<<<<<< HEAD
-  for (auto& it : world_->GetChunks()) {
-    worldGenerator_->GenerateChunk(*it.second.get());
-  }
-=======
   lighting_ = std::make_unique<Lighting>(world_->GetChunks(), *blockManager_, *chunkMods_);
->>>>>>> 677bb53 (endless world)
 
   streamer_ =
       std::make_unique<WorldStreamer>(world_->GetChunks(), *lighting_, *chunkMods_, *blockManager_);

@@ -15,14 +15,8 @@ bool LightChunkStorage::SetLight(const glm::ivec3& voxelPos, uint8_t channel, ui
   LightChunkSet* chunk = grid_.TryGet(VoxelToChunk(voxelPos));
   if (chunk == nullptr) return false;
 
-<<<<<<< HEAD
-  if (!chunk->SetLight(VoxelToLocal(voxelPos), channel, level)) {
-    return false;
-  }
-=======
   chunk->SetLight(VoxelToLocal(voxelPos), channel, level);
 
->>>>>>> 677bb53 (endless world)
   modifications_.get().MarkAround(voxelPos);
   return true;
 }
