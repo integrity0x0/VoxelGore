@@ -23,7 +23,7 @@ WorldStreamer::WorldStreamer(ChunkStorage& chunkStorage, Lighting& lighting,
                glm::ivec3(chunkStorage.GetMin().x, 0, chunkStorage.GetMin().z)) {
   glm::ivec2 size(chunkStorage.GetSize().x, chunkStorage.GetSize().z);
   glm::ivec2 lo = -(size / 2);
-  const glm::ivec2 hi = size - size / 2;
+  glm::ivec2 hi = size - size / 2;
 
   order_.reserve(static_cast<size_t>(size.x) * static_cast<size_t>(size.y));
   for (int32_t z = lo.y; z < hi.y; ++z) {

@@ -14,7 +14,7 @@ glm::vec2 UiElement::GetPivotPoint() const {
 
 void UiElement::Render(UiRenderer& renderer) {
   if (IsEffectivelyVisible()) {
-    RenderBg(renderer);   
+    RenderBg(renderer);
     RenderContent(renderer);
     RenderBorder(renderer);
   }
@@ -31,14 +31,14 @@ void UiElement::RenderBg(UiRenderer& renderer) {
   const glm::vec2 bgSize(r.size.x + p.left + p.right, r.size.y + p.top + p.bottom);
 
   const auto [pos, size] = ScaleAround(bgPos, bgSize, GetPivotPoint(), v.scale);
-  renderer.Submit(pos, size, v.bgImage, v.bgColor, v.bgRadius * v.scale);
+  renderer.Submit(pos, size, v.bgImage, v.bgColor, v.bgRadius * v.scale * resolvedLayout_.uiScale);
 }
 
 void UiElement::RenderContent(UiRenderer& renderer) {
   const UiResolvedVisual& v = GetResolvedVisual();
   const UiRect& r = resolvedLayout_.rect;
   const auto [pos, size] = ScaleAround(r.pos, r.size, GetPivotPoint(), v.scale);
-  renderer.Submit(pos, size, v.src, v.color, v.radius * v.scale);
+  renderer.Submit(pos, size, v.src, v.color, v.radius * v.scale * resolvedLayout_.uiScale);
 }
 
 void UiElement::RenderBorder(UiRenderer& renderer) {
@@ -48,8 +48,10 @@ void UiElement::RenderBorder(UiRenderer& renderer) {
   const UiRect& r = resolvedLayout_.rect;
 
   const auto [pos, size] = ScaleAround(r.pos, r.size, GetPivotPoint(), v.scale);
-  renderer.Submit(pos, size, v.borderImage, v.borderColor, v.radius * v.scale,
-                  v.borderWidth * v.scale);
+
+  renderer.Submit(pos, size, v.borderImage, v.borderColor,
+                  v.radius * v.scale * resolvedLayout_.uiScale,
+                  v.borderWidth * v.scale * resolvedLayout_.uiScale);
 }
 
 void UiElement::ApplyStyle(const UiStyle& s) {
@@ -102,6 +104,7 @@ void UiElement::UpdateLayout(const UiRect& parentRect, float uiScale) {
 
 void UiElement::Relayout(const UiRect& rect, float uiScale) {
   layoutDirty_ = false;
+  resolvedLayout_.uiScale = uiScale;
 
   resolvedLayout_.rect.size = ResolveSize(rect, uiScale);
   const glm::vec2& layoutSize = resolvedLayout_.rect.size;

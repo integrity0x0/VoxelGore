@@ -12,8 +12,8 @@
 
 #include "../../UvRegion.h"
 #include "../../common/texture/MaterialManager.h"
-#include "UiRenderer.h"
 #include "UiElementType.h"
+#include "UiRenderer.h"
 
 namespace gfx {
 class UiElement {
@@ -165,13 +165,9 @@ class UiElement {
     return !parent_ || parent_->IsState(visibleOn_);
   }
 
-  [[nodiscard]] bool IsInteractive() const {
-    return interactive_;
-  }
+  [[nodiscard]] bool IsInteractive() const { return interactive_; }
 
-  void SetInteractive(bool interactive) {
-    interactive_ = interactive;
-  }
+  void SetInteractive(bool interactive) { interactive_ = interactive; }
 
   [[nodiscard]] bool IsEffectivelyInteractive() const {
     return IsEffectivelyVisible() && interactive_;
@@ -278,16 +274,20 @@ class UiElement {
 
   void MarkVisualDirty() const {
     visualDirty_ = true;
-    for (const auto& child : GetChildren()) 
-      child->MarkVisualDirty();
+    for (const auto& child : GetChildren()) child->MarkVisualDirty();
   }
-  
+
   virtual void UpdateVisual() const;
 
-  [[nodiscard]] glm::vec2 GetPivotPoint() const; 
+  [[nodiscard]] glm::vec2 GetPivotPoint() const;
   virtual void RenderBg(UiRenderer& renderer);
   virtual void RenderContent(UiRenderer& renderer);
   virtual void RenderBorder(UiRenderer& renderer);
+
+  template <typename T>
+  [[nodiscard]] T ToPx(T designValue) const {
+    return designValue * resolvedLayout_.uiScale;
+  }
 
   [[nodiscard]] static UiRect ScaleAround(glm::vec2 pos, glm::vec2 size, glm::vec2 origin,
                                           float scale);
@@ -303,7 +303,6 @@ class UiElement {
                      ResolveLength(size_.y, parent.size.y, uiScale));
   }
 
-  
  protected:
   static constexpr std::array<float, static_cast<size_t>(UiAlignX::Count)> kAlignmentFactors{
       0.0f, 0.5f, 1.0f};

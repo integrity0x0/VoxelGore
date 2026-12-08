@@ -49,10 +49,10 @@ void PlayerController::HandleInput(core::Window& window, ControlState& control) 
   control.move.x = 0;
 
   if (window.IsCursorDisabled()) {
-    if (state.Down(GLFW_KEY_W)) control.move.z = 1;
-    if (state.Down(GLFW_KEY_S)) control.move.z = -1;
-    if (state.Down(GLFW_KEY_A)) control.move.x = -1;
-    if (state.Down(GLFW_KEY_D)) control.move.x = 1;
+    if (state.Down(GLFW_KEY_W)) control.move.z += 1;
+    if (state.Down(GLFW_KEY_S)) control.move.z += -1;
+    if (state.Down(GLFW_KEY_A)) control.move.x += -1;
+    if (state.Down(GLFW_KEY_D)) control.move.x += 1;
 
     control.jump = state.Down(GLFW_KEY_SPACE);
     control.breakBlock = state.MousePressed(GLFW_MOUSE_BUTTON_LEFT);
@@ -62,10 +62,6 @@ void PlayerController::HandleInput(core::Window& window, ControlState& control) 
     if (state.Pressed(GLFW_KEY_1 + i)) {
       control.hotbarSlot = i + 1;
     }
-  }
-
-  if (state.Pressed(GLFW_KEY_ESCAPE)) {
-    window.SetCursorDisabled(!window.IsCursorDisabled());
   }
 
   if (window.IsCursorDisabled()) {

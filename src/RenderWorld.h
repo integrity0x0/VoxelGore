@@ -36,7 +36,8 @@ class RenderWorld {
  public:
   RenderWorld(Engine& engine, gm::WorldSession& session, script::LuaState& luaState, const std::string& assetsPrefix);
 
-  void UpdateDirty(VkCommandBuffer cmd, const core::Camera& camera, uint32_t frameIndex);
+  void UpdateDirty(VkCommandBuffer cmd, uint32_t frameIndex, const core::Camera& camera,
+                   const util::Deadline& deadline);
   void UpdateParticles(float dt, uint32_t frameIndex);
   void UpdateGameData(uint32_t frameIndex, const core::Camera& camera, float screenW,
                       float screenH, const gm::Environment& enviroment);

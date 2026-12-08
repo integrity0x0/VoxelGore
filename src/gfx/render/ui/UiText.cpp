@@ -5,12 +5,8 @@
 
 namespace gfx {
 
-void UiText::UpdateVisual() const {
-  UiElement::UpdateVisual();
-}
-
 void UiText::UpdateTextLayout(float uiScale) const {
-  const UiResolvedVisual& v = resolvedVisual_;
+  const UiResolvedVisual& v = GetResolvedVisual();
   UiTextLayout& out = resolvedTextLayout_;
 
   Font* font = v.font ? v.font->FindFont({v.fontWeight, v.italic}) : nullptr;
@@ -18,8 +14,7 @@ void UiText::UpdateTextLayout(float uiScale) const {
   const uint32_t pixelSize =
       static_cast<uint32_t>(std::max(1.0f, std::round(v.fontSize * uiScale)));
 
-  if (out.font == font && out.pixelSize == pixelSize && out.text == v.text)
-    return;
+  if (out.font == font && out.pixelSize == pixelSize && out.text == v.text) return;
 
   out.font = font;
   out.pixelSize = pixelSize;
@@ -71,27 +66,12 @@ void UiText::UpdateTextLayout(float uiScale) const {
 }
 
 glm::vec2 UiText::ResolveSize(const UiRect& parent, float uiScale) const {
-  bool autoX = size_.x.unit == UiUnit::Auto;
-  bool autoY = size_.y.unit == UiUnit::Auto;
-
-  glm::vec2 result(autoX ? 0.0f : ResolveLength(size_.x, parent.size.x),
-                   autoY ? 0.0f : ResolveLength(size_.y, parent.size.y));
-
-  result *= uiScale;
-
-  if (autoX || autoY) {
-    if (autoX) result.x = resolvedTextLayout_.size.x;
-    if (autoY) result.y = resolvedTextLayout_.size.y;
-  }
-  return result;
-}
-
-void UiText::Relayout(const UiRect& rect, float uiScale) {
-  std::ignore = GetResolvedVisual();
   UpdateTextLayout(uiScale);
-  lastShadowScale_ = uiScale;
 
-  UiElement::Relayout(rect, uiScale);
+  glm::vec2 result = UiElement::ResolveSize(parent, uiScale);
+  if (size_.x.unit == UiUnit::Auto) result.x = resolvedTextLayout_.size.x;
+  if (size_.y.unit == UiUnit::Auto) result.y = resolvedTextLayout_.size.y;
+  return result;
 }
 
 void UiText::Render(UiRenderer& renderer) {
@@ -117,7 +97,7 @@ void UiText::RenderText(UiRenderer& renderer) {
   };
 
   if (v.textShadow && v.shadowColor.a > 0.001f) {
-    draw(v.shadowColor, v.shadowOffset * lastShadowScale_);
+    draw(v.shadowColor, ToPx(v.shadowOffset));
   }
 
   draw(v.color, {0.0f, 0.0f});

@@ -87,12 +87,10 @@ class UiText final : public UiElement {
   }
 
   void Render(UiRenderer& renderer) override;
-  void Relayout(const UiRect& rect, float uiScale) override;
 
  private:
   void RenderText(UiRenderer& renderer);
 
-  void UpdateVisual() const override;
   void UpdateTextLayout(float uiScale) const;
 
   glm::vec2 ResolveSize(const UiRect& parent, float uiScale) const override;
@@ -103,7 +101,6 @@ class UiText final : public UiElement {
   }
 
   mutable UiTextLayout resolvedTextLayout_;
-  mutable float lastShadowScale_ = 1.0f;
 };
 
 }  // namespace gfx

@@ -134,9 +134,8 @@ RenderWorld::RenderWorld(Engine& engine, gm::WorldSession& session, script::LuaS
   ui_->Push("msgbox");
 }
 
-void RenderWorld::UpdateDirty(VkCommandBuffer cmd, const core::Camera& camera, uint32_t frameIndex) {
-  chunkRenderer_->UpdateDirty(cmd, frameIndex, camera.GetPos(),
-                              util::Deadline(std::chrono::milliseconds(4)));
+void RenderWorld::UpdateDirty(VkCommandBuffer cmd, uint32_t frameIndex, const core::Camera& camera, const util::Deadline& deadline) {
+  chunkRenderer_->UpdateDirty(cmd, frameIndex, camera.GetPos(), deadline);
 }
 
 void RenderWorld::UpdateParticles(float dt, uint32_t frameIndex) {

@@ -33,7 +33,9 @@ vkcore::Pipeline ChunkShadowPipelines::BuildPipeline(VkRenderPass shadowRenderPa
   const bool isCutout = (layer == ShadowLayer::Cutout);
 
   ShaderDefinitions definitions =
-      (isCutout) ? ShaderDefinitions{} : ShaderDefinitions{{kShaderCutoutLayerDefinition, "1"}};
+      (isCutout) ? ShaderDefinitions{{kShaderCutoutLayerDefinition, "1"}} : ShaderDefinitions{};
+
+  VkCullModeFlags cullMode = (isCutout) ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
 
   vkcore::ShaderModule vert = CompileShaderModule(shaderCompiler, *device_, core::kShadersPrefix + "chunk_shadow.vert",
                           shaderc_vertex_shader, definitions);

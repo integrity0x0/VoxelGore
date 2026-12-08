@@ -1,13 +1,13 @@
 #pragma once
 
 #include <cstdint>
-#include <utility>
 #include <glm/glm.hpp>
+#include <utility>
 
-#include "../../UvRegion.h"
 #include "../../../script/LuaRef.h"
-#include "../../common/texture/MaterialManager.h"
+#include "../../UvRegion.h"
 #include "../../common/font/FontFamily.h"
+#include "../../common/texture/MaterialManager.h"
 
 namespace gfx {
 
@@ -61,15 +61,10 @@ struct UiInsets {
 struct UiResolvedLayout {
   UiRect rect;
   UiInsets padding;
+  float uiScale = 1.0f;
 };
 
-enum class UiState : uint32_t {
-  Disabled,
-  Hovered,
-  Held,
-  Checked,
-  Count
-};
+enum class UiState : uint32_t { Disabled, Hovered, Held, Checked, Count };
 
 enum class UiStateFlags : uint32_t {
   None = 0,
@@ -118,9 +113,7 @@ enum class UiEventType {
   Count
 };
 
-enum class UiFillFrom {
-  Left, Right, Top, Bottom, CenterX, CenterY, Count
-};
+enum class UiFillFrom { Left, Right, Top, Bottom, CenterX, CenterY, Count };
 
 struct UiTextShadow {
   glm::vec2 offset;
@@ -132,8 +125,7 @@ struct UiResolvedVisual {
   glm::vec4 bgColor{0.0f};
   glm::vec4 borderColor{1.0f};
   glm::vec4 fillColor{1.0f};
-  glm::vec4 shadowColor{0.0f, 0.0f, 0.0f,
-                        1.0f};
+  glm::vec4 shadowColor{0.0f, 0.0f, 0.0f, 1.0f};
 
   float radius = 0.0f;
   float bgRadius = 0.0f;
@@ -169,7 +161,6 @@ struct UiGridProps {
     if (o.columns) columns = o.columns;
     if (o.cell) cell = o.cell;
   }
-
 };
 
 struct UiVisualProps {
@@ -234,7 +225,7 @@ struct UiVisualProps {
     if (borderColor) r.borderColor = *borderColor;
     if (fillColor) r.fillColor = *fillColor;
     if (shadowColor) r.shadowColor = *shadowColor;
-    if (shadowOffset) r.shadowOffset = *shadowOffset; 
+    if (shadowOffset) r.shadowOffset = *shadowOffset;
 
     if (radius) r.radius = *radius;
     if (bgRadius) r.bgRadius = *bgRadius;
@@ -257,7 +248,7 @@ struct UiVisualProps {
     if (textShadow) r.textShadow = *textShadow;
   }
 };
- 
+
 struct UiLayoutProps {
   std::optional<UiLength2> pos, size;
   std::optional<UiPoint> anchor, pivot;

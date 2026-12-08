@@ -35,7 +35,7 @@ WorldSession::WorldSession(uint32_t width, uint32_t height, uint32_t depth,
 }
 
 void WorldSession::Update(float dt) {
-  streamer_->Update(util::Deadline(std::chrono::milliseconds(4)));
+  streamer_->Update(util::Deadline(kWorldGenBudget));
   healthSystem_->Update(world_->components(), *world_, dt);
   physicsSystem_->Update(world_->components(), dt);
   enviroment_->Update(dt);

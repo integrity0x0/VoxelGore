@@ -26,8 +26,6 @@ class WorldStreamer {
 
   [[nodiscard]] bool IsMeshable(const glm::ivec3& chunkPos) const;
 
-  static constexpr int32_t kMargin = 2;
-
  private:
   enum class Stage : uint8_t { Empty, Generated, Lit, Meshed };
   using Columns = util::RingGrid<Stage>;

@@ -172,10 +172,6 @@ void Game::UpdateInput() {
 
   window_->SetCursorDisabled(!ui.IsInputCaptured());
 
-  if (window_->IsCursorDisabled()) {
-    player_->GetCamera().Rotate(state.GetCursorDeltaX(), state.GetCursorDeltaY());
-  }
-
   if (const auto* hb = render_->GetHotbar()) {
     for (size_t i = 0; i < hb->GetChildren().size(); ++i) {
       if (window_->GetInput().GetState().Pressed(static_cast<uint32_t>(i + GLFW_KEY_1))) {
@@ -305,7 +301,8 @@ bool Game::Frame(const core::InputState& inputState) {
       text->SetText(s);
     }
   }
-  render_->UpdateDirty(cmd, player_->GetCamera(), frame);
+
+  render_->UpdateDirty(cmd, frame, player_->GetCamera(), util::Deadline(gm::WorldSession::kMeshBuildBudget));
   render_->GetUi().UpdateLayout();
   player_->UpdateCamera(dt_);
   player_->UpdateDamage(dt_);

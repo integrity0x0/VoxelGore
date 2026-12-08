@@ -45,6 +45,9 @@ class WorldSession {
   [[nodiscard]] WorldStreamer& GetStreamer() { return *streamer_; }
   [[nodiscard]] const WorldStreamer& GetStreamer() const { return *streamer_; }
 
+  static constexpr std::chrono::milliseconds kWorldGenBudget{3};
+
+  static constexpr std::chrono::milliseconds kMeshBuildBudget{2};
  private:
   std::unique_ptr<World> world_;
   std::unique_ptr<BlockManager> blockManager_;
