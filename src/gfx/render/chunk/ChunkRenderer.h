@@ -31,6 +31,7 @@ namespace gfx {
 
 class ChunkRenderer {
  public:
+  
   ChunkRenderer(const vkcore::Device& device, vkcore::TransferContext& transferCtxt,
                 const vkcore::DeviceQueue& graphicsQueue, vkcore::MemoryAllocator& memoryAllocator,
                 const vkcore::RenderPass& renderPass, const GameDataBinding& gameDataBinding,
@@ -54,6 +55,12 @@ class ChunkRenderer {
   const vkcore::PipelineLayout& GetPipelineLayout() { return pipelines_->GetPipelineLayout(); }
 
  private:
+  struct PushConstant {
+    float revealY;
+  };
+
+  void UpdateRevealOffset(VkCommandBuffer cmd, float dt, ChunkMeshSet& meshSet);
+ private:
   uint32_t kBlockRenderDataSetIndex = 1u;
   const vkcore::Device& device_;
   vkcore::TransferContext* transferCtxt_;
@@ -75,6 +82,10 @@ class ChunkRenderer {
   std::vector<glm::ivec3> stale_;
 
   uint32_t framesInFlightCount_ = 0;
+
+  static constexpr float kRevealTime = 0.5f;
+
+  bool lastRevealDisabled_ = false;
 };
 
 }  // namespace gfx

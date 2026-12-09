@@ -24,9 +24,9 @@ vkcore::PipelineLayout ChunkRenderPipelines::BuildPipelineLayout(
   if (shadowLayout) layouts.emplace_back(shadowLayout);
 
   return vkcore::PipelineLayout(
-      device,
-      layouts,
-      {});
+      device, layouts,
+      std::to_array({VkPushConstantRange{
+          .stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sizeof(float)}}));
 }
 
 vkcore::Pipeline ChunkRenderPipelines::BuildPipeline(VkRenderPass renderPass,                                                   

@@ -36,6 +36,7 @@
     <None Include="assets\blocks\dirt.json" />
     <None Include="assets\blocks\grass.json" />
     <None Include="assets\pages\control_android.xml.lua" />
+    <None Include="assets\blocks\snow.json" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="third_party">
@@ -190,7 +191,6 @@
     <ClCompile Include="src\gfx\render\skybox\Sky.cpp" />
     <ClCompile Include="src\game\voxel\ChunkGenerator.cpp" />
     <ClCompile Include="src\game\WorldStreamer.cpp" />
-    <ClCompile Include="src\util\RingIndexer.cpp" />
     <ClCompile Include="src\util\RingWindow.cpp" />
     <ClCompile Include="src\game\lighting\ChannelRegistry.cpp" />
     <ClCompile Include="src\game\lighting\BlockLightTable.cpp" />
@@ -410,7 +410,6 @@
     <ClInclude Include="src\game\WorldStreamer.h" />
     <ClInclude Include="src\util\IBox.h" />
     <ClInclude Include="src\util\RingGrid.h" />
-    <ClInclude Include="src\util\RingIndexer.h" />
     <ClInclude Include="src\util\RingWindow.h" />
     <ClInclude Include="src\game\voxel\Coords.h" />
     <ClInclude Include="src\game\lighting\BlockLightTable.h" />

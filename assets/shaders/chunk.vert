@@ -44,6 +44,10 @@ const vec3 kFaceNormals[6] = vec3[](
   vec3( 0,  1, 0)
 );
 
+layout(push_constant) uniform Pc {
+  float y;
+} pc;
+
 void main() {
   uint uvIndex = aFaceIndex * 4u + aCornerIndex;
   vec2 localUV = CUBE_UVS[uvIndex];
@@ -94,6 +98,6 @@ void main() {
     oVert.shadowCoord.xy = oVert.shadowCoord.xy * 0.5 + 0.5;
   }
 #endif
-
+  gl_ClipDistance[0] = pc.y - aPos.y;
   gl_Position = uGameData.projView * worldPos;
 }
