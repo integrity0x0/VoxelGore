@@ -7,14 +7,14 @@
 
 namespace gfx {
 struct ChunkReveal {
-  float t;
-  bool enabled;
+  float t = 0.0f;
+  bool enabled = true;
 };
 
 struct ChunkMeshSet {
   std::optional<Mesh> solid, cutout;
   std::optional<TranslucentMesh> translucent;
-  ChunkReveal reveal;
+  ChunkReveal reveal = {};
 };
 
 using ChunkMeshStorage = util::RingGrid<std::unique_ptr<ChunkMeshSet>>;

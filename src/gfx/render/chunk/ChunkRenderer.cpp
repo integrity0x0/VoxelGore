@@ -28,6 +28,7 @@ class NearerToCamera {
 
 struct TranslucentItem {
   TranslucentMesh* mesh;
+  ChunkMeshSet* meshSet;
   float dist2;
 };
 
@@ -98,8 +99,7 @@ void ChunkRenderer::UpdateDirty(VkCommandBuffer cmd, uint32_t currentFrameInFlig
     modifications_->Erase(pos);
   }
 
-  if (todo_.empty())
-    return;
+  if (todo_.empty()) return;
 
   const glm::vec3 cameraChunk = cameraPos / static_cast<float>(gm::Chunk::kLength);
   std::sort(todo_.begin(), todo_.end(), NearerToCamera(cameraChunk));
@@ -141,27 +141,30 @@ void ChunkRenderer::RenderShadow(VkCommandBuffer cmd, uint32_t currentFrame) {
   }
 }
 
-void ChunkRenderer::UpdateRevealOffset(VkCommandBuffer cmd, float dt, ChunkMeshSet& meshSet) {
-  auto& reveal = meshSet.reveal;
-
-  if (reveal.enabled) {
-    reveal.t = std::min(reveal.t + dt / kRevealTime, 1.0f);
-    reveal.enabled = reveal.t < 1.0f;
+void ChunkRenderer::UpdateRevealFade(VkCommandBuffer cmd, float dt, ChunkMeshSet& meshSet) {
+  if (updatedRevealSets_.insert(&meshSet).second && meshSet.reveal.enabled) {
+    meshSet.reveal.t = std::min(meshSet.reveal.t + dt / kRevealTime, 1.0f);
+    if (meshSet.reveal.t >= 1.0f) {
+      meshSet.reveal.enabled = false;
+    }
   }
 
-  if (!reveal.enabled && lastRevealDisabled_) return;
+  const float t = meshSet.reveal.enabled ? meshSet.reveal.t : 1.0f;
+  if (hasLastRevealT_ && lastRevealT_ == t) return;
 
-  const float targetY = static_cast<float>(chunks_->GetSize().y);
-  const float revealY = reveal.enabled ? glm::mix(0.0f, targetY, reveal.t) : 0.0f;
-
-  PushConstant pc{999.0f};
-  pipelines_->GetPipelineLayout().PushConstants(cmd, VK_SHADER_STAGE_VERTEX_BIT, 0, pc);
-
-  lastRevealDisabled_ = !reveal.enabled;
+  const PushConstant pushConstant{.revealY = t};
+  pipelines_->GetPipelineLayout().PushConstants(cmd, VK_SHADER_STAGE_VERTEX_BIT, pushConstant);
+  lastRevealT_ = t;
+  hasLastRevealT_ = true;
 }
 
 void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
                            const glm::vec3& cameraPos, RenderLayer renderLayer) {
+  hasLastRevealT_ = false;
+  if (renderLayer == RenderLayer::Solid) {
+    updatedRevealSets_.clear();
+  }
+
   blockRenderData_->Update(dt, currentFrame);
 
   const vkcore::DescriptorSet& set = blockRenderData_->GetDescriptorSet(currentFrame);
@@ -174,16 +177,37 @@ void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
   util::IBox box = meshes_.GetWindow().MakeBox();
 
   switch (renderLayer) {
+    //case RenderLayer::Solid: {
+    //  RenderLayer boundLayer = RenderLayer::Count;
+
+    //  for (const glm::ivec3& pos : box) {
+    //    std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
+    //    if (!meshSet || !meshSet->solid) continue;
+
+    //    UpdateRevealFade(cmd, dt, *meshSet);
+
+    //    const RenderLayer pipelineLayer =
+    //        meshSet->reveal.enabled ? RenderLayer::Cutout : RenderLayer::Solid;
+    //    if (pipelineLayer != boundLayer) {
+    //      pipelines_->Bind(cmd, pipelineLayer);
+    //      boundLayer = pipelineLayer;
+    //    }
+
+    //    meshSet->solid->Bind(cmd);
+    //    meshSet->solid->Draw(cmd);
+    //  }
+
+    //  break;
+    //}
+    //
     case RenderLayer::Solid: {
-      pipelines_->Bind(cmd, RenderLayer::Solid);
+      pipelines_->Bind(cmd, RenderLayer::Cutout);
 
       for (const glm::ivec3& pos : box) {
-        std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
-
+        const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
         if (!meshSet || !meshSet->solid) continue;
 
-        UpdateRevealOffset(cmd, dt, *meshSet);
-
+        UpdateRevealFade(cmd, dt, *meshSet);
         meshSet->solid->Bind(cmd);
         meshSet->solid->Draw(cmd);
       }
@@ -198,8 +222,7 @@ void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
         const std::unique_ptr<ChunkMeshSet>& meshSet = meshes_[pos];
         if (!meshSet || !meshSet->cutout) continue;
 
-        UpdateRevealOffset(cmd, dt, *meshSet);
-
+        UpdateRevealFade(cmd, dt, *meshSet);
         meshSet->cutout->Bind(cmd);
         meshSet->cutout->Draw(cmd);
       }
@@ -216,7 +239,7 @@ void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
 
         const glm::vec3 center = (glm::vec3(pos) + 0.5f) * static_cast<float>(gm::Chunk::kLength);
 
-        items.push_back({&*meshSet->translucent, glm::distance2(cameraPos, center)});
+        items.push_back({&*meshSet->translucent, meshSet.get(), glm::distance2(cameraPos, center)});
       }
 
       std::sort(items.begin(), items.end(), FartherFirst);
@@ -224,6 +247,7 @@ void ChunkRenderer::Render(VkCommandBuffer cmd, float dt, uint32_t currentFrame,
       pipelines_->Bind(cmd, RenderLayer::Translucent);
 
       for (TranslucentItem& item : items) {
+        UpdateRevealFade(cmd, dt, *item.meshSet);
         item.mesh->Sort(currentFrame, cameraPos);
         item.mesh->Draw(cmd, currentFrame);
       }

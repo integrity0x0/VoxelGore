@@ -24,6 +24,11 @@ class GameDataBinding {
                                                      kFirstSetIndex, 1u, &set, 0, nullptr);
   }
 
+  void Bind(VkCommandBuffer cmd, uint32_t frameIndex, VkPipelineLayout pipelineLayout) const {
+    VkDescriptorSet set = frames_[frameIndex].descriptorSet.GetHandle();
+    device_->GetDispatchTable().vkCmdBindDescriptorSets(
+        cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, kFirstSetIndex, 1u, &set, 0, nullptr);
+  }
   [[nodiscard]] const vkcore::DescriptorSetLayout& GetDescriptorSetLayout() const {
     return descriptorSetLayout_;
   }

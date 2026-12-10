@@ -4,12 +4,13 @@ precision highp float;
 precision highp int;
 
 layout(location = 0) in VertexData {
+  vec3 fragPos;
   mediump vec2 uv;
   flat mediump float arrayLayer;
   mediump vec3 light;
   mediump float fog;
   mediump vec3 fogColor;
-
+  flat mediump float fade;
 #ifdef SHADOWS_ENABLED
   flat uint fullyShadowed;
   highp vec4 shadowCoord;
@@ -28,15 +29,25 @@ layout(binding = 0, set = 2) uniform sampler2DShadow uShadowMap;
 
 #endif
 
+float Hash31(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
 void main() {
   oFragColor = texture(
       uTexture,
       vec3(iVert.uv, iVert.arrayLayer));
 
 #ifdef CUTOUT_LAYER
-  if (oFragColor.a < 0.5) {
-    discard;
-  }
+    if (oFragColor.a < 0.5) discard;
+
+    float n = Hash31(floor(iVert.fragPos * 64.0));
+
+    if (iVert.fade < n) discard;
+#else
+    oFragColor.a *= iVert.fade;
 #endif
 
 #ifdef SHADOWS_ENABLED

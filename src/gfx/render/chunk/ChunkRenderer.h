@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <glm/glm.hpp>
 #include <glm/gtx/norm.hpp>
+#include <limits>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "../../../game/WorldStreamer.h"
@@ -31,7 +33,6 @@ namespace gfx {
 
 class ChunkRenderer {
  public:
-  
   ChunkRenderer(const vkcore::Device& device, vkcore::TransferContext& transferCtxt,
                 const vkcore::DeviceQueue& graphicsQueue, vkcore::MemoryAllocator& memoryAllocator,
                 const vkcore::RenderPass& renderPass, const GameDataBinding& gameDataBinding,
@@ -59,7 +60,8 @@ class ChunkRenderer {
     float revealY;
   };
 
-  void UpdateRevealOffset(VkCommandBuffer cmd, float dt, ChunkMeshSet& meshSet);
+  void UpdateRevealFade(VkCommandBuffer cmd, float dt, ChunkMeshSet& meshSet);
+
  private:
   uint32_t kBlockRenderDataSetIndex = 1u;
   const vkcore::Device& device_;
@@ -85,7 +87,9 @@ class ChunkRenderer {
 
   static constexpr float kRevealTime = 0.5f;
 
-  bool lastRevealDisabled_ = false;
+  bool hasLastRevealT_ = false; 
+  float lastRevealT_ = 0.0f;
+  std::unordered_set<ChunkMeshSet*> updatedRevealSets_; // TODO: костыли матери габена
 };
 
 }  // namespace gfx

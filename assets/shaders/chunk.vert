@@ -10,12 +10,13 @@ layout(location = 3) in uint aCornerIndex;
 layout(location = 4) in uint aSurfaceId;
 
 layout(location = 0) out VertexData {
+  vec3 fragPos;
   mediump vec2 uv;
   flat mediump float arrayLayer;
   mediump vec3 light;
   mediump float fog;
   mediump vec3 fogColor;
-
+  flat mediump float fade;
 #ifdef SHADOWS_ENABLED
   flat uint fullyShadowed;
   highp vec4 shadowCoord;
@@ -44,8 +45,8 @@ const vec3 kFaceNormals[6] = vec3[](
   vec3( 0,  1, 0)
 );
 
-layout(push_constant) uniform Pc {
-  float y;
+layout(push_constant) uniform PushConstant {
+  float fade;
 } pc;
 
 void main() {
@@ -68,6 +69,8 @@ void main() {
   const float GAMMA = 0.6;
   oVert.light = pow(oVert.light, vec3(1.0 / GAMMA));
 
+  oVert.fragPos = aPos;
+
   vec4 worldPos = vec4(aPos, 1.0);
 
   float dist = distance(worldPos.xyz, uGameData.cameraPos);
@@ -83,6 +86,7 @@ void main() {
 
   oVert.fog = 1.0 - t;
   oVert.fogColor = uGameData.ambientColor;
+  oVert.fade = pc.fade;
 
 #ifdef SHADOWS_ENABLED
   float lightFacing = dot(faceNormal, -uGameData.lightDir);
@@ -98,6 +102,5 @@ void main() {
     oVert.shadowCoord.xy = oVert.shadowCoord.xy * 0.5 + 0.5;
   }
 #endif
-  gl_ClipDistance[0] = pc.y - aPos.y;
   gl_Position = uGameData.projView * worldPos;
 }
